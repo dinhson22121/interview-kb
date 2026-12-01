@@ -32,7 +32,8 @@ def lc(num, slug, title, level):
 DAYS = [
     dict(n=1, title='Java core', goal='Collections, HashMap, String, OOP, exception, generics.',
          theory=[ids(prefix=['java-core-', 'jc-'], exclude=['jc-sync-vs-lock', 'jc-jmm', 'jc-thread-safety'])],
-         coding=[lc(1, 'two-sum', 'Two Sum', 'Easy'), lc(49, 'group-anagrams', 'Group Anagrams', 'Medium'),
+         coding=['- [ ] Warm-up: trung bình và tổng các số chẵn bằng Stream · lời giải: [Atos warm-up](#dsa-stream-avg-even-sum)',
+                 lc(1, 'two-sum', 'Two Sum', 'Easy'), lc(49, 'group-anagrams', 'Group Anagrams', 'Medium'),
                  lc(3, 'longest-substring-without-repeating-characters', 'Longest Substring Without Repeating Characters', 'Medium'),
                  lc(347, 'top-k-frequent-elements', 'Top K Frequent Elements', 'Medium')],
          topic='Arrays & hashing'),

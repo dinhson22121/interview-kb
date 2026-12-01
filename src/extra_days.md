@@ -1,7 +1,7 @@
 @@@ day-1 | Day 1: Java core | plan | lo-trinh | guide | Day 1
 **Mục tiêu:** Collections, HashMap, String, OOP, exception, generics.
 
-### Lý thuyết (20 câu)
+### Lý thuyết (22 câu)
 
 *Bật nút luyện tập, tự nói bằng tiếng Anh 60–90 giây rồi mới xem câu trả lời mẫu.*
 
@@ -11,6 +11,8 @@
 - [ ] [Vì sao String là immutable?](#java-core-4)
 - [ ] [ArrayList và LinkedList khác nhau thế nào? StringBuilder và StringBuffer?](#java-core-5)
 - [ ] [Checked và unchecked exception khác nhau thế nào? Bạn thiết kế xử lý lỗi trong service ra sao?](#java-core-6)
+- [ ] [Stream API dùng sao cho đúng? Lazy, IntStream, reduce và collect, parallel stream.](#jc-stream-api)
+- [ ] [Các Collection chính hoạt động bên trong thế nào? Fail-fast iterator là gì?](#jc-collections-internals)
 - [ ] [`==` và `.equals()` khác nhau thế nào? Vì sao String lại "lạ"?](#jc-equals-operator)
 - [ ] [HashMap, LinkedHashMap và TreeMap khác nhau thế nào?](#jc-map-impls)
 - [ ] [4 trụ cột của OOP là gì? Cho ví dụ từ dự án thật.](#jc-oop-pillars)
@@ -30,6 +32,7 @@
 
 *Chỉ Easy và Medium. Bấm giờ, nói to complexity, code Java không autocomplete.*
 
+- [ ] Warm-up: trung bình và tổng các số chẵn bằng Stream · lời giải: [Atos warm-up](#dsa-stream-avg-even-sum)
 - [ ] [1. Two Sum](https://leetcode.com/problems/two-sum/) (Easy)
 - [ ] [49. Group Anagrams](https://leetcode.com/problems/group-anagrams/) (Medium)
 - [ ] [3. Longest Substring Without Repeating Characters](https://leetcode.com/problems/longest-substring-without-repeating-characters/) (Medium)
@@ -91,7 +94,7 @@
 @@@ day-3 | Day 3: Spring & Spring Boot | plan | lo-trinh | guide | Day 3
 **Mục tiêu:** IoC, bean lifecycle, @Transactional, AOP, auto-configuration, Security, MVC.
 
-### Lý thuyết (22 câu)
+### Lý thuyết (24 câu)
 
 *Bật nút luyện tập, tự nói bằng tiếng Anh 60–90 giây rồi mới xem câu trả lời mẫu.*
 
@@ -105,6 +108,8 @@
 - [ ] [How do you design and version a REST API?](#spring-8)
 - [ ] [Which design patterns have you actually used? Explain SOLID briefly.](#spring-9)
 - [ ] [How do you test a Spring Boot service?](#spring-10)
+- [ ] [Quản lý transaction trong Spring: readOnly, timeout, ranh giới transaction và TransactionTemplate.](#sp-tx-boundaries)
+- [ ] [Ứng dụng Spring Boot chạy chậm: bạn điều tra từng bước thế nào?](#sp-slow-app)
 - [ ] [Spring có những bean scope nào? Khi nào dùng scope khác singleton?](#sp-scopes)
 - [ ] [@Component, @Service, @Repository và @Controller khác nhau thế nào?](#sp-stereotypes)
 - [ ] [Can a Spring Boot app run without @SpringBootApplication?](#sp-without-sba)
@@ -193,7 +198,7 @@
 @@@ day-5 | Day 5: Microservices & Kafka | plan | lo-trinh | guide | Day 5
 **Mục tiêu:** Saga, outbox, idempotency, resilience, REST, Kafka.
 
-### Lý thuyết (27 câu)
+### Lý thuyết (28 câu)
 
 *Bật nút luyện tập, tự nói bằng tiếng Anh 60–90 giây rồi mới xem câu trả lời mẫu.*
 
@@ -216,6 +221,7 @@
 - [ ] [What is a dead letter queue? What happens after a message lands there?](#kafka-13)
 - [ ] [What is a rebalance, and what is consumer lag?](#kafka-14)
 - [ ] [Kafka và RabbitMQ khác nhau thế nào? Khi nào chọn cái nào?](#kafka-15)
+- [ ] [Khi nào nên và không nên dùng Kafka? Các use case điển hình là gì?](#kafka-use-cases)
 - [ ] [RabbitMQ hoạt động thế nào? Exchange có những loại nào?](#rabbitmq-basics)
 - [ ] [Làm sao để RabbitMQ không mất message? Retry và dead letter làm thế nào?](#rabbitmq-reliability)
 - [ ] [Kafka đảm bảo thứ tự thế nào? Retry khi xử lý lỗi mà không làm hỏng thứ tự?](#kafka-ordering-retry)
@@ -311,7 +317,7 @@
 @@@ day-8 | Day 8: System design 1 | plan | lo-trinh | guide | Day 8
 **Mục tiêu:** Khung trả lời 45 phút, caching, CDN, scale database, consistent hashing.
 
-### Lý thuyết (24 câu)
+### Lý thuyết (25 câu)
 
 *Bật nút luyện tập, tự nói bằng tiếng Anh 60–90 giây rồi mới xem câu trả lời mẫu.*
 
@@ -333,6 +339,7 @@
 - [ ] [How does a CDN work, and what can it do for an API?](#sd-cdn)
 - [ ] [What is consistent hashing and why use it?](#sd-consistent-hashing)
 - [ ] [Replication and sharding: how do you choose a shard key?](#db-replication-sharding)
+- [ ] [Dùng cache với Spring và Redis thế nào? @Cacheable, TTL, serialization, key và xử lý khi Redis lỗi.](#cache-spring-redis)
 - [ ] [Có những chiến lược cache nào? Cache-aside, read-through, write-through, write-behind khác nhau ra sao?](#cache-patterns)
 - [ ] [Cache penetration, cache breakdown (stampede) và cache avalanche là gì? Xử lý thế nào?](#cache-problems)
 - [ ] [Làm sao giữ cache và database nhất quán?](#cache-consistency)
