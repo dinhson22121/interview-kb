@@ -1,7 +1,7 @@
 @@@ day-1 | Day 1: Java core | plan | lo-trinh | guide | Day 1
 **Mục tiêu:** Collections, HashMap, String, OOP, exception, generics.
 
-### Lý thuyết (32 câu)
+### Lý thuyết (40 câu)
 
 *Bật nút luyện tập, tự nói bằng tiếng Anh 60–90 giây rồi mới xem câu trả lời mẫu.*
 
@@ -36,6 +36,14 @@
 - [ ] [Dùng object có thể thay đổi (mutable) làm key của HashMap thì hậu quả gì?](#jc-mutable-hashmap-key)
 - [ ] [Giải thích SOLID bằng ví dụ thực tế (đơn hàng, thanh toán, thông báo).](#jc-solid-examples)
 - [ ] [Optional: orElse() khác orElseGet() thế nào? Dùng sai ra sao?](#jc-optional-orelse)
+- [ ] [Thread và Runnable khác nhau thế nào? Khi nào dùng Callable?](#jc-thread-vs-runnable)
+- [ ] [ArrayList khác Vector thế nào? Vì sao Vector bị coi là legacy?](#jc-arraylist-vs-vector)
+- [ ] [Serialization trong Java là gì? Từ khóa transient, serialVersionUID và rủi ro bảo mật.](#jc-serialization-transient)
+- [ ] [Thiết kế một class bất biến (immutable) trong Java.](#jc-immutable-class-design)
+- [ ] [Các cách cài Singleton trong Java: ưu nhược điểm, thread safety, reflection và serialization.](#jc-singleton-patterns)
+- [ ] [Fork/Join framework là gì? Work-stealing và quan hệ với parallel stream.](#jc-forkjoin)
+- [ ] [TreeMap hoạt động bên trong thế nào? Cây đỏ-đen, độ phức tạp và các method điều hướng.](#jc-treemap-internals)
+- [ ] [LinkedBlockingQueue và ArrayBlockingQueue khác nhau thế nào? Khi nào chọn cái nào?](#jc-blocking-queues)
 - [ ] [Generics: type erasure là gì? Wildcard ? extends và ? super dùng khi nào?](#jc-generics)
 
 ### Coding: Arrays & hashing
@@ -57,7 +65,7 @@
 @@@ day-2 | Day 2: JVM & concurrency | plan | lo-trinh | guide | Day 2
 **Mục tiêu:** Bộ nhớ JVM, GC, class loader, thread pool, virtual threads, Java 8–21.
 
-### Lý thuyết (23 câu)
+### Lý thuyết (25 câu)
 
 *Bật nút luyện tập, tự nói bằng tiếng Anh 60–90 giây rồi mới xem câu trả lời mẫu.*
 
@@ -76,6 +84,8 @@
 - [ ] [What is a deadlock and how do you prevent and diagnose it?](#concurrency-17)
 - [ ] [How do you run several remote calls in parallel and combine the results?](#concurrency-18)
 - [ ] [OutOfMemoryError trên production: điều tra gì trước tiên?](#jvm-oom-production)
+- [ ] [map và flatMap, stream vô hạn, và checked exception trong lambda.](#jn-flatmap-infinite-checked)
+- [ ] [Stream khác Collection thế nào? Dùng lại stream, findFirst và findAny, sequential và parallel, tác động bộ nhớ của Optional.](#jn-stream-vs-collection)
 - [ ] [What newer Java features have you used?](#java-modern-8)
 - [ ] [Các phiên bản Java LTS và tính năng chính của từng bản? Nên dùng bản nào?](#jn-versions)
 - [ ] [Record là gì? Khi nào dùng, khi nào không?](#jn-records)
@@ -105,7 +115,7 @@
 @@@ day-3 | Day 3: Spring & Spring Boot | plan | lo-trinh | guide | Day 3
 **Mục tiêu:** IoC, bean lifecycle, @Transactional, AOP, auto-configuration, Security, MVC.
 
-### Lý thuyết (28 câu)
+### Lý thuyết (30 câu)
 
 *Bật nút luyện tập, tự nói bằng tiếng Anh 60–90 giây rồi mới xem câu trả lời mẫu.*
 
@@ -132,6 +142,8 @@
 - [ ] [Ai quyết định Spring Security trả 401 hay 403?](#sp-security-401-403)
 - [ ] [Xử lý exception toàn cục trong Spring Boot: @RestControllerAdvice và ProblemDetail.](#sp-global-exception-handling)
 - [ ] [Vì sao @Transactional không có tác dụng khi gọi method trong cùng một class (self-invocation)?](#sp-tx-self-invocation)
+- [ ] [Spring Boot: endpoint POST tạo User có validation (201 khi thành công, 400 khi lỗi) kèm unit test.](#sp-post-user-validation-tests)
+- [ ] [Spring: @Primary và @Qualifier, bean có điều kiện (@Conditional) và circular dependency.](#sp-primary-qualifier-conditional-circular)
 - [ ] [Spring Boot 2, 3, 4 khác nhau thế nào? Nâng cấp cần chú ý gì?](#sn-versions)
 - [ ] [Spring Boot 3.x có những tính năng mới nào đáng dùng?](#sn-boot3)
 - [ ] [RestTemplate, WebClient, RestClient và HTTP interface: nên dùng cái nào?](#sn-http-clients)
@@ -159,7 +171,7 @@
 @@@ day-4 | Day 4: Database, JPA & SQL | plan | lo-trinh | guide | Day 4
 **Mục tiêu:** Index, locking, isolation, N+1, PostgreSQL internals, SQL.
 
-### Lý thuyết (28 câu)
+### Lý thuyết (29 câu)
 
 *Bật nút luyện tập, tự nói bằng tiếng Anh 60–90 giây rồi mới xem câu trả lời mẫu.*
 
@@ -191,6 +203,7 @@
 - [ ] [When and how do you partition a large table?](#pg-partitioning)
 - [ ] [Why use PgBouncer if the app already has a connection pool?](#pg-pooling)
 - [ ] [Tricky SQL questions: EXISTS vs IN, NULL, deleting 10 million rows.](#sql-tricky)
+- [ ] [SQL: top 5 mức lương, subquery và join khác nhau thế nào, INNER và LEFT JOIN, bẫy NOT IN với NULL.](#sql-top-salaries-subquery-join)
 
 ### Coding: Sliding window
 
@@ -213,7 +226,7 @@
 @@@ day-5 | Day 5: Microservices & Kafka | plan | lo-trinh | guide | Day 5
 **Mục tiêu:** Saga, outbox, idempotency, resilience, REST, Kafka.
 
-### Lý thuyết (29 câu)
+### Lý thuyết (30 câu)
 
 *Bật nút luyện tập, tự nói bằng tiếng Anh 60–90 giây rồi mới xem câu trả lời mẫu.*
 
@@ -245,6 +258,7 @@
 - [ ] [Two-phase commit (2PC) là gì? Vì sao microservices ít dùng?](#dt-2pc)
 - [ ] [TCC (Try-Confirm-Cancel) là gì? Khác Saga thế nào?](#dt-tcc)
 - [ ] [So sánh các cách xử lý giao dịch phân tán: 2PC, Saga, TCC, Outbox.](#dt-compare)
+- [ ] [Managed Kafka (MSK, Confluent Cloud...) so với tự vận hành Kafka: chọn thế nào?](#kafka-managed)
 - [ ] [Why is Kafka fast, and what are ISR and exactly-once?](#kafka-internals)
 
 ### Coding: Stack
@@ -420,7 +434,7 @@
 @@@ day-10 | Day 10: CI/CD, Docker, K8s & AWS | plan | lo-trinh | guide | Day 10
 **Mục tiêu:** Pipeline, deploy strategies, probes, AWS cơ bản, xử lý sự cố.
 
-### Lý thuyết (35 câu)
+### Lý thuyết (36 câu)
 
 *Bật nút luyện tập, tự nói bằng tiếng Anh 60–90 giây rồi mới xem câu trả lời mẫu.*
 
@@ -455,6 +469,7 @@
 - [ ] [How do you build a small, secure Docker image for a Go service?](#docker-go)
 - [ ] [A pod is in CrashLoopBackOff. How do you debug it?](#k8s-debug)
 - [ ] [Production is slow and alerts are firing. Walk me through the first 10 minutes.](#troubleshoot-10min)
+- [ ] [Helm là gì? Chart, values, release và vai trò trong triển khai Kubernetes.](#k8s-helm)
 - [ ] [Mô hình OSI có mấy tầng? Mỗi tầng làm gì? Backend engineer cần quan tâm tầng nào?](#net-osi)
 - [ ] [TCP và UDP khác nhau thế nào? Bắt tay 3 bước, đóng kết nối, TIME_WAIT là gì?](#net-tcp-udp)
 - [ ] [HTTP/1.1, HTTP/2 và HTTP/3 khác nhau thế nào? HTTPS và TLS handshake hoạt động ra sao?](#net-http-versions)
@@ -477,13 +492,15 @@
 @@@ day-11 | Day 11: Security & testing | plan | lo-trinh | guide | Day 11
 **Mục tiêu:** JWT, OAuth, OWASP, mã hóa, mTLS, phân quyền, test pyramid (quan trọng cho Axon).
 
-### Lý thuyết (15 câu)
+### Lý thuyết (17 câu)
 
 *Bật nút luyện tập, tự nói bằng tiếng Anh 60–90 giây rồi mới xem câu trả lời mẫu.*
 
 - [ ] [TDD vs BDD, and what is the test pyramid?](#eng-testing)
 - [ ] [OAuth và JWT khác nhau thế nào? Token hết hạn ra sao, thu hồi JWT được không, refresh token hoạt động thế nào?](#sec-token-lifecycle)
 - [ ] [Thiết kế giao tiếp an toàn giữa các microservice: mTLS, token, phân quyền và bí mật.](#sec-microservice-comms)
+- [ ] [Tạo và kiểm tra JWT: cấu trúc, chữ ký HS256 và RS256, các claim và lỗi thường gặp.](#sec-jwt-create)
+- [ ] [GDPR và PII: nguyên tắc, quyền của chủ thể dữ liệu và cách một backend hiện thực hóa.](#sec-gdpr-pii)
 - [ ] [How does JWT work, and how do you revoke one?](#sec-jwt)
 - [ ] [Explain OAuth 2.0 and OpenID Connect. Which flow would you use?](#sec-oauth)
 - [ ] [How should passwords be stored?](#sec-password)
@@ -514,7 +531,7 @@
 @@@ day-12 | Day 12: Behavioral & AI | plan | lo-trinh | guide | Day 12
 **Mục tiêu:** 8 câu chuyện STAR bằng chuyện thật, AI tools, Agile.
 
-### Lý thuyết (35 câu)
+### Lý thuyết (37 câu)
 
 *Bật nút luyện tập, tự nói bằng tiếng Anh 60–90 giây rồi mới xem câu trả lời mẫu.*
 
@@ -538,6 +555,8 @@
 - [ ] [Đưa AI vào quy trình phát triển của cả nhóm (SDLC) thế nào? Đo hiệu quả ra sao?](#ai-dev-team)
 - [ ] [Subagent, chạy nhiều agent song song và agent trong CI dùng thế nào?](#ai-dev-multi-agent)
 - [ ] [Semantic search khác keyword search thế nào? Khi nào dùng hybrid search?](#ai-semantic-vs-keyword)
+- [ ] [Dùng GenAI để migrate code Java legacy: quy trình an toàn và các rủi ro.](#ai-legacy-migration)
+- [ ] [Workflow và agentic workflow khác nhau thế nào? Dừng vòng lặp vô hạn, hallucination với RAG và các agent design pattern.](#ai-workflow-vs-agentic)
 - [ ] [Tell me about the most challenging project you've worked on.](#behavioral-1)
 - [ ] [Describe a production incident you handled.](#behavioral-2)
 - [ ] [Tell me about a disagreement with a teammate or lead.](#behavioral-3)

@@ -84,6 +84,25 @@ Công ty dịch vụ phần mềm toàn cầu; vòng technical nặng lý thuy�
 - [Longest substring](#coding-1), [Group by range bằng stream](#coding-2)
 - [Làm việc với yêu cầu không rõ của khách hàng](#behavioral-4), [Dùng AI tools](#ai-tools-13)
 - Câu hỏi nhanh từ một buổi phỏng vấn EPAM Ấn Độ (2 vòng technical, vị trí 3–7 năm, [video GenZ Career](https://www.youtube.com/watch?v=VZ3T2gFlEiA)): [Abstraction vs encapsulation](#jc-abstraction-encapsulation), [String pool](#jc-string-pool), [Private method trong interface](#jc-interface-private), [Vi phạm OCP](#jc-ocp-violation), [finally đè exception](#jc-finally), [Map vs Collection, HashMap vs TreeMap](#jc-collection-map), [Không cần @SpringBootApplication](#sp-without-sba), [DispatcherServlet](#sp-dispatcher), [@RequestParam vs @PathVariable](#sp-param-path), [Spring profiles](#sp-profiles), [REST stateless](#arch-rest), [Circuit breaker mở quá lâu](#arch-cb-open), [TDD/BDD/test pyramid](#eng-testing), [SDLC và Agile](#eng-sdlc-agile), [Trapping Rain Water](#dsa-rain-water)
+### Bộ câu hỏi 3 vòng (coding, Java/Spring/GenAI, Java 21 deep dive)
+
+Một báo cáo gần đây mô tả 3 vòng, mỗi vòng đào sâu hơn vòng trước. Điểm chung: **giải thích "vì sao", không chỉ định nghĩa**.
+
+**Vòng 1: Coding (live coding Java, nói to khi làm)**
+- [Tổng trượt (moving sum)](#dsa-moving-sum), [Lọc palindrome bằng stream](#dsa-palindrome-words-stream), [Nhóm anagram và đếm tần suất](#dsa-anagram-frequency), [Dồn số 0 về cuối](#dsa-move-zeros)
+- [Thread và Runnable](#jc-thread-vs-runnable), [ArrayList và Vector](#jc-arraylist-vs-vector), [Serialization và transient](#jc-serialization-transient), [Thiết kế class immutable](#jc-immutable-class-design), [Singleton](#jc-singleton-patterns)
+- [SQL top 5 lương, subquery và join](#sql-top-salaries-subquery-join), [JUnit 5](#test-junit5), [POST /users có validation và test](#sp-post-user-validation-tests)
+
+**Vòng 2: Java, Spring và GenAI**
+- [ForkJoin](#jc-forkjoin), [flatMap, stream vô hạn, checked exception](#jn-flatmap-infinite-checked), [Stream và Collection](#jn-stream-vs-collection), [TreeMap](#jc-treemap-internals), [BlockingQueue](#jc-blocking-queues)
+- [@Primary, @Qualifier, @Conditional, circular dependency](#sp-primary-qualifier-conditional-circular), [Tạo và kiểm tra JWT](#sec-jwt-create)
+- [Migrate code legacy bằng GenAI](#ai-legacy-migration), [Workflow và agentic, dừng vòng lặp, hallucination](#ai-workflow-vs-agentic), [RAG](#ai-rag)
+
+**Vòng 3: Java 21, Spring, dữ liệu và kiến trúc**
+- [Virtual threads](#jn-virtual-threads), [Records](#jn-records), [REST maturity và OpenAPI](#api-rest-maturity-openapi)
+- [Query load hàng nghìn dòng chạy chậm](#db-load-thousands-rows), [GDPR và PII](#sec-gdpr-pii), [Kafka managed](#kafka-managed)
+- [Helm](#k8s-helm), [PI Planning và nghi thức Agile](#eng-pi-planning)
+
 - Lưu ý: "22 LPA" trong video là lương EPAM Ấn Độ (Lakhs Per Annum, khoảng ₫600M/năm), không áp dụng cho Việt Nam.
 
 @@@ co-mgm | mgm technology partners | company | mgm,outsourcing | guide
