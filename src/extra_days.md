@@ -1,7 +1,7 @@
 @@@ day-1 | Day 1: Java core | plan | lo-trinh | guide | Day 1
 **Mục tiêu:** Collections, HashMap, String, OOP, exception, generics.
 
-### Lý thuyết (27 câu)
+### Lý thuyết (32 câu)
 
 *Bật nút luyện tập, tự nói bằng tiếng Anh 60–90 giây rồi mới xem câu trả lời mẫu.*
 
@@ -31,6 +31,11 @@
 - [ ] [Vẽ sơ đồ Java Collections framework. Java 21 đã thêm 3 interface nào?](#jc-collections-hierarchy)
 - [ ] [Vì sao `"hs" + "bc" == "hsbc"` là true nhưng khi "hs" nằm trong biến thì false?](#jc-string-constant-folding)
 - [ ] [Khi kế thừa, thứ tự khởi tạo là gì? Field và static method có đa hình không?](#jc-inheritance-init-order)
+- [ ] [ConcurrentHashMap hoạt động bên trong thế nào? (CAS, khóa theo bucket, resize, size)](#jc-chm-internals)
+- [ ] [Thread pool xử lý thế nào khi hàng đợi đầy? Các RejectedExecutionHandler.](#jc-threadpool-queue-full)
+- [ ] [Dùng object có thể thay đổi (mutable) làm key của HashMap thì hậu quả gì?](#jc-mutable-hashmap-key)
+- [ ] [Giải thích SOLID bằng ví dụ thực tế (đơn hàng, thanh toán, thông báo).](#jc-solid-examples)
+- [ ] [Optional: orElse() khác orElseGet() thế nào? Dùng sai ra sao?](#jc-optional-orelse)
 - [ ] [Generics: type erasure là gì? Wildcard ? extends và ? super dùng khi nào?](#jc-generics)
 
 ### Coding: Arrays & hashing
@@ -52,7 +57,7 @@
 @@@ day-2 | Day 2: JVM & concurrency | plan | lo-trinh | guide | Day 2
 **Mục tiêu:** Bộ nhớ JVM, GC, class loader, thread pool, virtual threads, Java 8–21.
 
-### Lý thuyết (22 câu)
+### Lý thuyết (23 câu)
 
 *Bật nút luyện tập, tự nói bằng tiếng Anh 60–90 giây rồi mới xem câu trả lời mẫu.*
 
@@ -70,6 +75,7 @@
 - [ ] [What are virtual threads and when would you use them?](#concurrency-16)
 - [ ] [What is a deadlock and how do you prevent and diagnose it?](#concurrency-17)
 - [ ] [How do you run several remote calls in parallel and combine the results?](#concurrency-18)
+- [ ] [OutOfMemoryError trên production: điều tra gì trước tiên?](#jvm-oom-production)
 - [ ] [What newer Java features have you used?](#java-modern-8)
 - [ ] [Các phiên bản Java LTS và tính năng chính của từng bản? Nên dùng bản nào?](#jn-versions)
 - [ ] [Record là gì? Khi nào dùng, khi nào không?](#jn-records)
@@ -99,7 +105,7 @@
 @@@ day-3 | Day 3: Spring & Spring Boot | plan | lo-trinh | guide | Day 3
 **Mục tiêu:** IoC, bean lifecycle, @Transactional, AOP, auto-configuration, Security, MVC.
 
-### Lý thuyết (26 câu)
+### Lý thuyết (28 câu)
 
 *Bật nút luyện tập, tự nói bằng tiếng Anh 60–90 giây rồi mới xem câu trả lời mẫu.*
 
@@ -124,6 +130,8 @@
 - [ ] [Spring Boot khởi động thế nào từ `SpringApplication.run()` đến khi nhận request?](#sp-boot-startup)
 - [ ] [Spring Security hoạt động thế nào? Filter chain, authentication, authorization và cấu hình cơ bản.](#sp-security-architecture)
 - [ ] [Ai quyết định Spring Security trả 401 hay 403?](#sp-security-401-403)
+- [ ] [Xử lý exception toàn cục trong Spring Boot: @RestControllerAdvice và ProblemDetail.](#sp-global-exception-handling)
+- [ ] [Vì sao @Transactional không có tác dụng khi gọi method trong cùng một class (self-invocation)?](#sp-tx-self-invocation)
 - [ ] [Spring Boot 2, 3, 4 khác nhau thế nào? Nâng cấp cần chú ý gì?](#sn-versions)
 - [ ] [Spring Boot 3.x có những tính năng mới nào đáng dùng?](#sn-boot3)
 - [ ] [RestTemplate, WebClient, RestClient và HTTP interface: nên dùng cái nào?](#sn-http-clients)
@@ -205,7 +213,7 @@
 @@@ day-5 | Day 5: Microservices & Kafka | plan | lo-trinh | guide | Day 5
 **Mục tiêu:** Saga, outbox, idempotency, resilience, REST, Kafka.
 
-### Lý thuyết (28 câu)
+### Lý thuyết (29 câu)
 
 *Bật nút luyện tập, tự nói bằng tiếng Anh 60–90 giây rồi mới xem câu trả lời mẫu.*
 
@@ -229,6 +237,7 @@
 - [ ] [What is a rebalance, and what is consumer lag?](#kafka-14)
 - [ ] [Kafka và RabbitMQ khác nhau thế nào? Khi nào chọn cái nào?](#kafka-15)
 - [ ] [Khi nào nên và không nên dùng Kafka? Các use case điển hình là gì?](#kafka-use-cases)
+- [ ] [Consumer Kafka chết giữa chừng khi đang xử lý một batch thì điều gì xảy ra? Thiết kế idempotent consumer thế nào?](#kafka-consumer-crash-idempotent)
 - [ ] [RabbitMQ hoạt động thế nào? Exchange có những loại nào?](#rabbitmq-basics)
 - [ ] [Làm sao để RabbitMQ không mất message? Retry và dead letter làm thế nào?](#rabbitmq-reliability)
 - [ ] [Kafka đảm bảo thứ tự thế nào? Retry khi xử lý lỗi mà không làm hỏng thứ tự?](#kafka-ordering-retry)
@@ -468,12 +477,13 @@
 @@@ day-11 | Day 11: Security & testing | plan | lo-trinh | guide | Day 11
 **Mục tiêu:** JWT, OAuth, OWASP, mã hóa, mTLS, phân quyền, test pyramid (quan trọng cho Axon).
 
-### Lý thuyết (14 câu)
+### Lý thuyết (15 câu)
 
 *Bật nút luyện tập, tự nói bằng tiếng Anh 60–90 giây rồi mới xem câu trả lời mẫu.*
 
 - [ ] [TDD vs BDD, and what is the test pyramid?](#eng-testing)
 - [ ] [OAuth và JWT khác nhau thế nào? Token hết hạn ra sao, thu hồi JWT được không, refresh token hoạt động thế nào?](#sec-token-lifecycle)
+- [ ] [Thiết kế giao tiếp an toàn giữa các microservice: mTLS, token, phân quyền và bí mật.](#sec-microservice-comms)
 - [ ] [How does JWT work, and how do you revoke one?](#sec-jwt)
 - [ ] [Explain OAuth 2.0 and OpenID Connect. Which flow would you use?](#sec-oauth)
 - [ ] [How should passwords be stored?](#sec-password)
@@ -504,7 +514,7 @@
 @@@ day-12 | Day 12: Behavioral & AI | plan | lo-trinh | guide | Day 12
 **Mục tiêu:** 8 câu chuyện STAR bằng chuyện thật, AI tools, Agile.
 
-### Lý thuyết (34 câu)
+### Lý thuyết (35 câu)
 
 *Bật nút luyện tập, tự nói bằng tiếng Anh 60–90 giây rồi mới xem câu trả lời mẫu.*
 
@@ -527,6 +537,7 @@
 - [ ] [Làm sao review và kiểm soát chất lượng code do AI sinh ra?](#ai-dev-review)
 - [ ] [Đưa AI vào quy trình phát triển của cả nhóm (SDLC) thế nào? Đo hiệu quả ra sao?](#ai-dev-team)
 - [ ] [Subagent, chạy nhiều agent song song và agent trong CI dùng thế nào?](#ai-dev-multi-agent)
+- [ ] [Semantic search khác keyword search thế nào? Khi nào dùng hybrid search?](#ai-semantic-vs-keyword)
 - [ ] [Tell me about the most challenging project you've worked on.](#behavioral-1)
 - [ ] [Describe a production incident you handled.](#behavioral-2)
 - [ ] [Tell me about a disagreement with a teammate or lead.](#behavioral-3)
