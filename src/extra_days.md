@@ -1,7 +1,7 @@
 @@@ day-1 | Day 1: Java core | plan | lo-trinh | guide | Day 1
 **Mục tiêu:** Collections, HashMap, String, OOP, exception, generics.
 
-### Lý thuyết (22 câu)
+### Lý thuyết (27 câu)
 
 *Bật nút luyện tập, tự nói bằng tiếng Anh 60–90 giây rồi mới xem câu trả lời mẫu.*
 
@@ -26,6 +26,11 @@
 - [ ] [Khối finally có thể làm mất exception từ try không?](#jc-finally)
 - [ ] [Vì sao Map không kế thừa Collection? HashMap và TreeMap khác nhau thế nào?](#jc-collection-map)
 - [ ] [HashMap xử lý va chạm thế nào (linked list hay cây ở Java 8+)? Vì sao load factor là 0.75?](#jc-hashmap-collision)
+- [ ] [Comparable và Comparator khác nhau thế nào? compareTo sắp theo lương mà hai người bằng lương, vì sao TreeSet chỉ giữ một?](#jc-comparable-comparator)
+- [ ] [ConcurrentHashMap vì sao không cho null key/value? 8 thread cùng get, +1, put trên một key vì sao đếm thiếu?](#jc-chm-null-lost-update)
+- [ ] [Vẽ sơ đồ Java Collections framework. Java 21 đã thêm 3 interface nào?](#jc-collections-hierarchy)
+- [ ] [Vì sao `"hs" + "bc" == "hsbc"` là true nhưng khi "hs" nằm trong biến thì false?](#jc-string-constant-folding)
+- [ ] [Khi kế thừa, thứ tự khởi tạo là gì? Field và static method có đa hình không?](#jc-inheritance-init-order)
 - [ ] [Generics: type erasure là gì? Wildcard ? extends và ? super dùng khi nào?](#jc-generics)
 
 ### Coding: Arrays & hashing
@@ -94,7 +99,7 @@
 @@@ day-3 | Day 3: Spring & Spring Boot | plan | lo-trinh | guide | Day 3
 **Mục tiêu:** IoC, bean lifecycle, @Transactional, AOP, auto-configuration, Security, MVC.
 
-### Lý thuyết (24 câu)
+### Lý thuyết (26 câu)
 
 *Bật nút luyện tập, tự nói bằng tiếng Anh 60–90 giây rồi mới xem câu trả lời mẫu.*
 
@@ -117,6 +122,8 @@
 - [ ] [@RequestParam vs @PathVariable: can you use both in one method?](#sp-param-path)
 - [ ] [How do you configure different databases per environment?](#sp-profiles)
 - [ ] [Spring Boot khởi động thế nào từ `SpringApplication.run()` đến khi nhận request?](#sp-boot-startup)
+- [ ] [Spring Security hoạt động thế nào? Filter chain, authentication, authorization và cấu hình cơ bản.](#sp-security-architecture)
+- [ ] [Ai quyết định Spring Security trả 401 hay 403?](#sp-security-401-403)
 - [ ] [Spring Boot 2, 3, 4 khác nhau thế nào? Nâng cấp cần chú ý gì?](#sn-versions)
 - [ ] [Spring Boot 3.x có những tính năng mới nào đáng dùng?](#sn-boot3)
 - [ ] [RestTemplate, WebClient, RestClient và HTTP interface: nên dùng cái nào?](#sn-http-clients)
@@ -497,7 +504,7 @@
 @@@ day-12 | Day 12: Behavioral & AI | plan | lo-trinh | guide | Day 12
 **Mục tiêu:** 8 câu chuyện STAR bằng chuyện thật, AI tools, Agile.
 
-### Lý thuyết (33 câu)
+### Lý thuyết (34 câu)
 
 *Bật nút luyện tập, tự nói bằng tiếng Anh 60–90 giây rồi mới xem câu trả lời mẫu.*
 
@@ -534,6 +541,7 @@
 - [ ] [Where do you see yourself in three years?](#behavioral-12)
 - [ ] [Kể về một bug khó nhất bạn từng sửa.](#behavioral-hard-bug)
 - [ ] [What is the SDLC, and why is Agile usually preferred over Waterfall?](#eng-sdlc-agile)
+- [ ] [Hãy mô tả một dự án bạn làm: luồng nghiệp vụ và kiến trúc.](#behavioral-project-walkthrough)
 
 ### Việc cần làm
 
