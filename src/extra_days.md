@@ -531,7 +531,7 @@
 @@@ day-12 | Day 12: Behavioral & AI | plan | lo-trinh | guide | Day 12
 **Mục tiêu:** 8 câu chuyện STAR bằng chuyện thật, AI tools, Agile.
 
-### Lý thuyết (37 câu)
+### Lý thuyết (40 câu)
 
 *Bật nút luyện tập, tự nói bằng tiếng Anh 60–90 giây rồi mới xem câu trả lời mẫu.*
 
@@ -554,6 +554,9 @@
 - [ ] [Làm sao review và kiểm soát chất lượng code do AI sinh ra?](#ai-dev-review)
 - [ ] [Đưa AI vào quy trình phát triển của cả nhóm (SDLC) thế nào? Đo hiệu quả ra sao?](#ai-dev-team)
 - [ ] [Subagent, chạy nhiều agent song song và agent trong CI dùng thế nào?](#ai-dev-multi-agent)
+- [ ] [Đánh giá (eval), test và debug ứng dụng LLM: làm thế nào khi đầu ra không xác định?](#ai-eval-testing-debug)
+- [ ] [Chọn mô hình, prompt caching, batch và cách giảm chi phí và độ trễ khi dùng Claude API.](#ai-model-selection-optimization)
+- [ ] [Quản lý ngữ cảnh và độ tin cậy của agent chạy dài: nén, bộ nhớ, retry, công cụ idempotent.](#ai-agent-context-reliability)
 - [ ] [Semantic search khác keyword search thế nào? Khi nào dùng hybrid search?](#ai-semantic-vs-keyword)
 - [ ] [Dùng GenAI để migrate code Java legacy: quy trình an toàn và các rủi ro.](#ai-legacy-migration)
 - [ ] [Workflow và agentic workflow khác nhau thế nào? Dừng vòng lặp vô hạn, hallucination với RAG và các agent design pattern.](#ai-workflow-vs-agentic)
