@@ -238,7 +238,7 @@
 @@@ day-5 | Day 5: Microservices & Kafka | plan | lo-trinh | guide | Day 5
 **Mục tiêu:** Saga, outbox, idempotency, resilience, REST, Kafka.
 
-### Lý thuyết (30 câu)
+### Lý thuyết (31 câu)
 
 *Bật nút luyện tập, tự nói bằng tiếng Anh 60–90 giây rồi mới xem câu trả lời mẫu.*
 
@@ -271,6 +271,7 @@
 - [ ] [TCC (Try-Confirm-Cancel) là gì? Khác Saga thế nào?](#dt-tcc)
 - [ ] [So sánh các cách xử lý giao dịch phân tán: 2PC, Saga, TCC, Outbox.](#dt-compare)
 - [ ] [Managed Kafka (MSK, Confluent Cloud...) so với tự vận hành Kafka: chọn thế nào?](#kafka-managed)
+- [ ] [Saga không có Isolation: các anomaly và cách giảm thiểu (semantic lock, commutative update, pessimistic view...).](#dt-saga-isolation)
 - [ ] [Why is Kafka fast, and what are ISR and exactly-once?](#kafka-internals)
 
 ### Coding: Stack
