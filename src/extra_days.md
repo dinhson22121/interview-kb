@@ -1,7 +1,7 @@
 @@@ day-1 | Day 1: Java core | plan | lo-trinh | guide | Day 1
 **Mục tiêu:** Collections, HashMap, String, OOP, exception, generics.
 
-### Lý thuyết (40 câu)
+### Lý thuyết (44 câu)
 
 *Bật nút luyện tập, tự nói bằng tiếng Anh 60–90 giây rồi mới xem câu trả lời mẫu.*
 
@@ -36,6 +36,10 @@
 - [ ] [Dùng object có thể thay đổi (mutable) làm key của HashMap thì hậu quả gì?](#jc-mutable-hashmap-key)
 - [ ] [Giải thích SOLID bằng ví dụ thực tế (đơn hàng, thanh toán, thông báo).](#jc-solid-examples)
 - [ ] [Optional: orElse() khác orElseGet() thế nào? Dùng sai ra sao?](#jc-optional-orelse)
+- [ ] [HashMap có 1 triệu phần tử, hiệu năng giảm dần: nguyên nhân và cách xử lý.](#jc-hashmap-1m-degrading)
+- [ ] [Dùng synchronized khắp nơi nên ứng dụng chậm: sai ở đâu và sửa thế nào?](#jc-synchronized-contention)
+- [ ] [ThreadLocal gây rò rỉ bộ nhớ như thế nào? Cách phòng tránh.](#jc-threadlocal-leak)
+- [ ] [wait() và sleep() khác nhau thế nào? Mỗi cái có thể gây deadlock ở đâu?](#jc-wait-vs-sleep)
 - [ ] [Thread và Runnable khác nhau thế nào? Khi nào dùng Callable?](#jc-thread-vs-runnable)
 - [ ] [ArrayList khác Vector thế nào? Vì sao Vector bị coi là legacy?](#jc-arraylist-vs-vector)
 - [ ] [Serialization trong Java là gì? Từ khóa transient, serialVersionUID và rủi ro bảo mật.](#jc-serialization-transient)
@@ -65,7 +69,7 @@
 @@@ day-2 | Day 2: JVM & concurrency | plan | lo-trinh | guide | Day 2
 **Mục tiêu:** Bộ nhớ JVM, GC, class loader, thread pool, virtual threads, Java 8–21.
 
-### Lý thuyết (25 câu)
+### Lý thuyết (26 câu)
 
 *Bật nút luyện tập, tự nói bằng tiếng Anh 60–90 giây rồi mới xem câu trả lời mẫu.*
 
@@ -84,6 +88,7 @@
 - [ ] [What is a deadlock and how do you prevent and diagnose it?](#concurrency-17)
 - [ ] [How do you run several remote calls in parallel and combine the results?](#concurrency-18)
 - [ ] [OutOfMemoryError trên production: điều tra gì trước tiên?](#jvm-oom-production)
+- [ ] [GC chạy mỗi 30 giây và ứng dụng đứng 2 giây mỗi lần: chẩn đoán và sửa. Khi nào chọn G1 thay vì ZGC?](#jvm-gc-pauses-g1-zgc)
 - [ ] [map và flatMap, stream vô hạn, và checked exception trong lambda.](#jn-flatmap-infinite-checked)
 - [ ] [Stream khác Collection thế nào? Dùng lại stream, findFirst và findAny, sequential và parallel, tác động bộ nhớ của Optional.](#jn-stream-vs-collection)
 - [ ] [What newer Java features have you used?](#java-modern-8)
@@ -115,7 +120,7 @@
 @@@ day-3 | Day 3: Spring & Spring Boot | plan | lo-trinh | guide | Day 3
 **Mục tiêu:** IoC, bean lifecycle, @Transactional, AOP, auto-configuration, Security, MVC.
 
-### Lý thuyết (30 câu)
+### Lý thuyết (34 câu)
 
 *Bật nút luyện tập, tự nói bằng tiếng Anh 60–90 giây rồi mới xem câu trả lời mẫu.*
 
@@ -142,8 +147,12 @@
 - [ ] [Ai quyết định Spring Security trả 401 hay 403?](#sp-security-401-403)
 - [ ] [Xử lý exception toàn cục trong Spring Boot: @RestControllerAdvice và ProblemDetail.](#sp-global-exception-handling)
 - [ ] [Vì sao @Transactional không có tác dụng khi gọi method trong cùng một class (self-invocation)?](#sp-tx-self-invocation)
+- [ ] [@Async ném exception mà không ai bắt: chuyện gì xảy ra?](#sp-async-exceptions)
+- [ ] [Spring Boot khởi động mất 45 giây: chẩn đoán và sửa thế nào?](#sp-startup-slow-diagnose)
 - [ ] [Spring Boot: endpoint POST tạo User có validation (201 khi thành công, 400 khi lỗi) kèm unit test.](#sp-post-user-validation-tests)
 - [ ] [Spring: @Primary và @Qualifier, bean có điều kiện (@Conditional) và circular dependency.](#sp-primary-qualifier-conditional-circular)
+- [ ] [BeanFactory và ApplicationContext khác nhau thế nào? Khi nào dùng cái nào?](#sp-beanfactory-vs-context)
+- [ ] [Spring Boot sẵn sàng cho production cần gì: Actuator, health probe, metrics, logging, connection pool?](#sp-actuator-production)
 - [ ] [Spring Boot 2, 3, 4 khác nhau thế nào? Nâng cấp cần chú ý gì?](#sn-versions)
 - [ ] [Spring Boot 3.x có những tính năng mới nào đáng dùng?](#sn-boot3)
 - [ ] [RestTemplate, WebClient, RestClient và HTTP interface: nên dùng cái nào?](#sn-http-clients)
@@ -171,7 +180,7 @@
 @@@ day-4 | Day 4: Database, JPA & SQL | plan | lo-trinh | guide | Day 4
 **Mục tiêu:** Index, locking, isolation, N+1, PostgreSQL internals, SQL.
 
-### Lý thuyết (29 câu)
+### Lý thuyết (32 câu)
 
 *Bật nút luyện tập, tự nói bằng tiếng Anh 60–90 giây rồi mới xem câu trả lời mẫu.*
 
@@ -181,6 +190,9 @@
 - [ ] [Lazy vs eager loading? What is LazyInitializationException?](#jpa-17)
 - [ ] [Explain entity states and the first- and second-level cache.](#jpa-18)
 - [ ] [How do you handle large batch inserts or updates with JPA?](#jpa-19)
+- [ ] [LazyInitializationException chỉ xảy ra ở production mà không xảy ra ở dev: vì sao?](#jpa-lazy-prod-only)
+- [ ] [Hai transaction cập nhật cùng một dòng, một bên ghi đè bên kia mà không báo lỗi: ngăn thế nào?](#jpa-lost-update)
+- [ ] [JPA: quan hệ giữa entity, cascade, orphanRemoval và phân trang đúng cách.](#jpa-relationships-cascade-pagination)
 - [ ] [How do indexes work, and when does an index not get used?](#database-11)
 - [ ] [What is a covering index? Clustered vs non-clustered?](#database-12)
 - [ ] [A query is slow in production. What do you do?](#database-13)
@@ -347,7 +359,7 @@
 @@@ day-8 | Day 8: System design 1 | plan | lo-trinh | guide | Day 8
 **Mục tiêu:** Khung trả lời 45 phút, caching, CDN, scale database, consistent hashing.
 
-### Lý thuyết (25 câu)
+### Lý thuyết (26 câu)
 
 *Bật nút luyện tập, tự nói bằng tiếng Anh 60–90 giây rồi mới xem câu trả lời mẫu.*
 
@@ -376,6 +388,7 @@
 - [ ] [Redis có những kiểu dữ liệu nào? Dùng cho bài toán gì? Vì sao Redis nhanh?](#redis-structures)
 - [ ] [Redis lưu dữ liệu xuống đĩa và chạy HA thế nào? Khi bộ nhớ đầy thì sao?](#redis-ha)
 - [ ] [Cache cục bộ (Caffeine) và cache phân tán (Redis) khác nhau thế nào? Khi nào dùng cả hai?](#cache-local-vs-distributed)
+- [ ] [Redis cache chạy bình thường nhưng database vẫn 100% tải: sai ở đâu?](#cache-db-still-100)
 
 ### Việc cần làm
 
