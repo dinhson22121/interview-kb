@@ -545,13 +545,14 @@
 @@@ day-12 | Day 12: Behavioral & AI | plan | lo-trinh | guide | Day 12
 **Mục tiêu:** 8 câu chuyện STAR bằng chuyện thật, AI tools, Agile.
 
-### Lý thuyết (40 câu)
+### Lý thuyết (41 câu)
 
 *Bật nút luyện tập, tự nói bằng tiếng Anh 60–90 giây rồi mới xem câu trả lời mẫu.*
 
 - [ ] [Bạn dùng công cụ AI coding trong công việc thế nào?](#ai-tools-13)
 - [ ] [How do you write an effective prompt for a coding task?](#ai-tools-14)
 - [ ] [What are tokens, and how do you control token usage and cost?](#ai-tools-15)
+- [ ] [Phỏng vấn live coding được dùng AI: làm thế nào để thể hiện tốt?](#ai-livecoding-with-ai)
 - [ ] [LLM hoạt động thế nào? Token, context window, temperature, hallucination là gì?](#ai-llm-basics)
 - [ ] [RAG (Retrieval-Augmented Generation) là gì? Mô tả một pipeline RAG hoàn chỉnh.](#ai-rag)
 - [ ] [Embedding và vector database hoạt động thế nào? Chọn pgvector hay vector DB chuyên dụng?](#ai-embeddings)
