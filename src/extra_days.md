@@ -238,7 +238,7 @@
 @@@ day-5 | Day 5: Microservices & Kafka | plan | lo-trinh | guide | Day 5
 **Mục tiêu:** Saga, outbox, idempotency, resilience, REST, Kafka.
 
-### Lý thuyết (31 câu)
+### Lý thuyết (32 câu)
 
 *Bật nút luyện tập, tự nói bằng tiếng Anh 60–90 giây rồi mới xem câu trả lời mẫu.*
 
@@ -261,6 +261,7 @@
 - [ ] [What is a dead letter queue? What happens after a message lands there?](#kafka-13)
 - [ ] [What is a rebalance, and what is consumer lag?](#kafka-14)
 - [ ] [Kafka và RabbitMQ khác nhau thế nào? Khi nào chọn cái nào?](#kafka-15)
+- [ ] [Kafka consumer làm được gì và KHÔNG làm được gì?](#kafka-consumer-can-cannot)
 - [ ] [Khi nào nên và không nên dùng Kafka? Các use case điển hình là gì?](#kafka-use-cases)
 - [ ] [Consumer Kafka chết giữa chừng khi đang xử lý một batch thì điều gì xảy ra? Thiết kế idempotent consumer thế nào?](#kafka-consumer-crash-idempotent)
 - [ ] [RabbitMQ hoạt động thế nào? Exchange có những loại nào?](#rabbitmq-basics)
@@ -360,7 +361,7 @@
 @@@ day-8 | Day 8: System design 1 | plan | lo-trinh | guide | Day 8
 **Mục tiêu:** Khung trả lời 45 phút, caching, CDN, scale database, consistent hashing.
 
-### Lý thuyết (26 câu)
+### Lý thuyết (27 câu)
 
 *Bật nút luyện tập, tự nói bằng tiếng Anh 60–90 giây rồi mới xem câu trả lời mẫu.*
 
@@ -382,6 +383,7 @@
 - [ ] [How does a CDN work, and what can it do for an API?](#sd-cdn)
 - [ ] [What is consistent hashing and why use it?](#sd-consistent-hashing)
 - [ ] [Replication and sharding: how do you choose a shard key?](#db-replication-sharding)
+- [ ] [Redis được xây dựng bên trong thế nào? Vòng lặp sự kiện đơn luồng, cấu trúc dữ liệu, hết hạn, lưu trữ.](#redis-internals)
 - [ ] [Dùng cache với Spring và Redis thế nào? @Cacheable, TTL, serialization, key và xử lý khi Redis lỗi.](#cache-spring-redis)
 - [ ] [Có những chiến lược cache nào? Cache-aside, read-through, write-through, write-behind khác nhau ra sao?](#cache-patterns)
 - [ ] [Cache penetration, cache breakdown (stampede) và cache avalanche là gì? Xử lý thế nào?](#cache-problems)
