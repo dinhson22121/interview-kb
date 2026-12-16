@@ -99,7 +99,54 @@ Vòng này kiểm tra tiếng Anh, độ khớp với vị trí và kỳ vọng 
 
 **Q7. Explain the Stream API. What is the difference between map and flatMap?**
 
-"A stream is a lazy pipeline: intermediate operations such as `filter` and `map` only run when a terminal operation such as `collect` is called. `map` transforms each element one to one; `flatMap` maps each element to a stream and flattens the results. I avoid parallel streams for I/O or small collections, because they share the common ForkJoinPool and the overhead often outweighs the gain."
+**Tiếng Việt**
+
+Stream có **ba thành phần**:
+
+1. **Nguồn (source):** nơi sinh ra luồng. Ví dụ `collection.stream()`, `Arrays.stream(arr)`, `Stream.of(...)`, `Stream.iterate(...)`, `IntStream.range(...)`, `BufferedReader.lines()`. Nguồn chỉ cung cấp phần tử, không tự tính toán và không sửa dữ liệu gốc.
+2. **Thao tác trung gian (intermediate):** `filter`, `map`, `flatMap`, `sorted`, `distinct`, `peek`, `limit`, `skip`. Mỗi thao tác trả về một Stream mới và **chỉ ghi nhận công thức**, chưa chạy.
+3. **Thao tác kết thúc (terminal):** `collect`, `forEach`, `reduce`, `count`, `findFirst`, `anyMatch`, `toList()`. Chỉ khi có thao tác này, cả pipeline mới chạy, và luồng bị tiêu thụ.
+
+**Cách chúng hoạt động**
+
+- **Lazy, kéo từng phần tử (pull):** khi terminal được gọi, từng phần tử được kéo qua toàn bộ chuỗi thao tác. Với `filter` rồi `map`, mỗi phần tử đi xong cả hai bước rồi mới đến phần tử tiếp theo, nên không có collection trung gian nào được tạo.
+- **Short-circuit:** `findFirst`, `anyMatch`, `limit` dừng ngay khi đủ kết quả. Nhờ vậy `Stream.iterate` (vô hạn) vẫn kết thúc nếu có `limit`.
+- **Stateless và stateful:** `filter`, `map` không cần nhớ gì giữa các phần tử. `sorted` và `distinct` phải giữ trạng thái (gom toàn bộ hoặc ghi nhớ đã gặp), nên chúng chặn luồng ở đó.
+- **Dùng một lần:** sau khi có terminal, stream đóng lại. Gọi tiếp sẽ ném `IllegalStateException`.
+
+**`map` khác `flatMap` thế nào?**
+
+- `map(f)`: mỗi phần tử ra **đúng một** giá trị. `Stream<T>` thành `Stream<R>`. Nếu `f` trả về mảng, kết quả là `Stream<String[]>`.
+- `flatMap(f)`: mỗi phần tử ra **một Stream**, rồi các Stream con được nối phẳng lại. Ví dụ đưa danh sách dòng thành danh sách từ: `lines.stream().flatMap(l -> Arrays.stream(l.split(" ")))`.
+
+Ví dụ đã chạy trên JDK 21: pipeline chỉ in "filter" và "map" khi `findFirst()` được gọi; `["a b", "c d e"]` qua `flatMap` cho 5 từ, qua `map` cho 2 mảng; gọi `count()` lần hai trên cùng stream ném lỗi "stream has already been operated upon or closed".
+
+Dùng `parallel()` chỉ khi dữ liệu lớn và phép toán kết hợp được (xem [Stream API dùng cho đúng](#jc-stream-api)).
+
+**English**
+
+A stream has **three parts**:
+
+1. **Source:** where the stream comes from, such as `collection.stream()`, `Arrays.stream(arr)`, `Stream.of(...)`, `Stream.iterate(...)`, `IntStream.range(...)` or `BufferedReader.lines()`. The source only supplies elements; it computes nothing and does not modify the original data.
+2. **Intermediate operations:** `filter`, `map`, `flatMap`, `sorted`, `distinct`, `peek`, `limit`, `skip`. Each returns a new Stream and **only records the recipe**; nothing runs yet.
+3. **Terminal operation:** `collect`, `forEach`, `reduce`, `count`, `findFirst`, `anyMatch`, `toList()`. Only this call runs the whole pipeline, and it consumes the stream.
+
+**How they work**
+
+- **Lazy, pull-based:** when the terminal operation is called, each element is pulled through the whole chain. With `filter` then `map`, each element passes both steps before the next one starts, so no intermediate collection is built.
+- **Short-circuiting:** `findFirst`, `anyMatch` and `limit` stop as soon as they have enough. That is why an infinite `Stream.iterate` still finishes when a `limit` is present.
+- **Stateless and stateful:** `filter` and `map` need no memory between elements. `sorted` and `distinct` must hold state (buffer everything, or remember what they have seen), so they block the flow at that point.
+- **Single use:** after a terminal operation the stream is closed. Calling another operation throws `IllegalStateException`.
+
+**How does `map` differ from `flatMap`?**
+
+- `map(f)`: each element produces **exactly one** value. `Stream<T>` becomes `Stream<R>`. If `f` returns an array, the result is `Stream<String[]>`.
+- `flatMap(f)`: each element produces **a Stream**, and the resulting sub-streams are concatenated into one. For example, turning lines into words: `lines.stream().flatMap(l -> Arrays.stream(l.split(" ")))`.
+
+Verified on JDK 21: the pipeline printed "filter" and "map" only when `findFirst()` was called; `["a b", "c d e"]` gives 5 words through `flatMap` and 2 arrays through `map`; calling `count()` a second time on the same stream threw "stream has already been operated upon or closed".
+
+Use `parallel()` only when the data is large and the operation is associative (see [Using the Stream API properly](#jc-stream-api)).
+
 
 **Q8. What newer Java features have you used?**
 
