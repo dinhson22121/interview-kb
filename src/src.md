@@ -73,129 +73,1041 @@ Vòng này kiểm tra tiếng Anh, độ khớp với vị trí và kỳ vọng 
 
 **Q1. How does HashMap work internally?**
 
-"It's an array of buckets. The key's `hashCode()` is spread by XOR-ing the high 16 bits into the low ones, and the index is `(n - 1) & hash`. Collisions are stored as a linked list, which turns into a red-black tree when a bucket reaches 8 entries and the table has at least 64 buckets, so worst-case lookup is O(log n). The default load factor is 0.75; when exceeded, the table doubles and entries are redistributed. It allows one null key and is not thread-safe."
+
+**Tiếng Việt**
+
+**Nó là gì?** HashMap là một cái tủ có nhiều ngăn. Bạn đưa tên (key), nó bỏ đồ (value) vào đúng ngăn, lần sau tìm lại rất nhanh.
+
+**Ví dụ đời thường:** tủ hồ sơ có 16 ngăn đánh số. Muốn cất hồ sơ "Nam", bạn tính một con số từ chữ "Nam" rồi bỏ vào ngăn có số đó. Lần sau tìm "Nam", bạn tính lại đúng số đó và tới đúng ngăn, không phải lục cả tủ.
+
+**Thành phần:**
+- Một mảng các ngăn (bucket), mặc định 16 ngăn.
+- Mỗi món hàng là một node gồm key, value và một chỉ dẫn tới món kế tiếp trong cùng ngăn.
+- Ngưỡng đầy 0,75: đầy 75% thì tủ to gấp đôi.
+
+**Nó chạy ra sao:**
+1. Tính số từ key để chọn ngăn.
+2. Nếu ngăn đã có đồ (va chạm), xếp thêm vào cuối danh sách trong ngăn.
+3. Ngăn quá đông (từ 8 món trở lên) thì đổi cách xếp thành cây cho nhanh hơn.
+4. Đầy thì mua tủ gấp đôi và chia lại đồ.
+
+```java
+Map<String, Integer> tuoi = new HashMap<>();
+tuoi.put("Nam", 20);        // cất vào đúng ngăn
+System.out.println(tuoi.get("Nam"));  // 20, tìm rất nhanh
+```
+
+**Ưu điểm:** tìm, thêm, xóa nhanh (gần như ngay lập tức). Được phép một key là null.
+
+**Nhược điểm:** hai người cùng lục tủ một lúc có thể làm hỏng. Cách tính số kém làm đồ dồn vào một ngăn, chậm như lục cả danh sách. Nếu đổi tên hồ sơ sau khi đã cất thì sẽ không tìm thấy nữa.
+
+**Nên dùng khi nào:** mặc định khi chỉ một luồng làm việc với map. Biết trước số lượng thì tạo sẵn tủ đủ lớn để khỏi phải mua tủ mới liên tục.
+
+**English**
+
+**What it is:** a cabinet with many drawers. You give a name (the key), it puts an item (the value) in the right drawer, and you can find it fast later.
+
+**Everyday example:** a filing cabinet with 16 numbered drawers. To file "Nam", you compute a number from the word "Nam" and put the folder in that drawer. To find it later, you compute the same number and go straight there.
+
+**Components:**
+- An array of drawers (buckets), 16 by default.
+- Each item is a node with a key, a value and a pointer to the next item in the same drawer.
+- A fill threshold of 0.75: at 75% full, the cabinet doubles in size.
+
+**How it runs:**
+1. Compute a number from the key to pick a drawer.
+2. If the drawer already has something (a collision), add to the end of the list in that drawer.
+3. If a drawer gets crowded (8 or more items), switch to a tree, which is faster to search.
+4. When full, buy a cabinet twice as big and move the items.
+
+```java
+Map<String, Integer> ages = new HashMap<>();
+ages.put("Nam", 20);                  // file into the right drawer
+System.out.println(ages.get("Nam"));  // 20, found quickly
+```
+
+**Pros:** adding, finding and removing are very fast (almost instant). One null key is allowed.
+
+**Cons:** two people searching and filing at the same time can corrupt it. A poor way of computing the number puts everything in one drawer, which is as slow as scanning a list. If you change a folder's name after filing it, you will never find it again.
+
+**When to use:** the default map when one thread uses it. If you know the size up front, create a cabinet big enough so it never has to grow.
 
 **Q2. HashMap vs ConcurrentHashMap vs Collections.synchronizedMap?**
 
-"`synchronizedMap` locks the whole map for every operation. `ConcurrentHashMap` since Java 8 uses CAS to insert into an empty bucket and `synchronized` on the bucket's first node otherwise, so writers on different buckets don't block each other and reads are lock-free. It doesn't allow null keys or values. Its iterators are weakly consistent, and compound actions should use `compute`, `merge` or `putIfAbsent` to stay atomic."
+
+**Tiếng Việt**
+
+**Nó là gì?** Ba cách dùng map khi nhiều người (luồng) cùng dùng một lúc.
+
+**Ví dụ đời thường:** một cuốn sổ ghi điểm trong lớp.
+- **HashMap:** sổ để trên bàn, ai cũng có thể viết đè lên nhau. Nhanh nhưng dễ rối.
+- **ConcurrentHashMap:** mỗi trang có một cái kẹp riêng. Hai bạn ghi hai trang khác nhau thì không phải chờ nhau.
+- **synchronizedMap:** cả cuốn sổ chỉ có một cây bút. Ai muốn ghi hay đọc đều phải xếp hàng chờ cây bút.
+
+```java
+Map<String, Integer> diem = Collections.synchronizedMap(new HashMap<>());
+// mọi thao tác đều chờ cùng một khóa
+```
+
+**Thành phần:**
+- HashMap: không có khóa.
+- ConcurrentHashMap: khóa từng ô nhỏ, và dùng phép "đổi nếu còn nguyên" (CAS) cho ô trống.
+- synchronizedMap: một khóa duy nhất cho mọi thao tác.
+
+**Nó chạy ra sao:** HashMap có thể mất dữ liệu khi hai luồng cùng ghi. ConcurrentHashMap cho đọc không cần khóa, chỉ khóa ô đang ghi. synchronizedMap khóa cả khi đọc.
+
+**Ưu điểm:** HashMap nhanh nhất khi chỉ một người dùng. ConcurrentHashMap chịu tải đông tốt. synchronizedMap đơn giản.
+
+**Nhược điểm:** HashMap không an toàn khi đông người. ConcurrentHashMap không nhận null. synchronizedMap chậm khi đông và phải tự khóa khi duyệt.
+
+**Nên dùng khi nào:** HashMap khi một luồng. ConcurrentHashMap cho bộ nhớ đệm và bộ đếm dùng chung. synchronizedMap khi ít người dùng và chỉ cần cho đơn giản.
+
+**English**
+
+**What it is:** three ways to use a map when several threads (workers) use it at once.
+
+**Everyday example:** a class score book.
+- **HashMap:** the book sits on the desk, anyone can write over each other. Fast but messy.
+- **ConcurrentHashMap:** each page has its own clip. Two students writing on different pages do not wait for each other.
+- **synchronizedMap:** the whole book has one pen. Everyone queues for the pen to read or write.
+
+```java
+Map<String, Integer> scores = Collections.synchronizedMap(new HashMap<>());
+// every operation waits for the same lock
+```
+
+**Components:**
+- HashMap: no locks.
+- ConcurrentHashMap: a lock per small section, and a "change only if unchanged" step (CAS) for empty slots.
+- synchronizedMap: one lock for every operation.
+
+**How it runs:** HashMap can lose data when two threads write together. ConcurrentHashMap reads without locks and locks only the section being written. synchronizedMap locks even for reads.
+
+**Pros:** HashMap is fastest for one user. ConcurrentHashMap handles many users well. synchronizedMap is simple.
+
+**Cons:** HashMap is unsafe with many users. ConcurrentHashMap rejects null. synchronizedMap slows down under load and needs manual locking while looping.
+
+**When to use:** HashMap for one thread. ConcurrentHashMap for shared caches and counters. synchronizedMap when traffic is low and simplicity matters most.
 
 **Q3. What is the contract between equals() and hashCode()?**
 
-"Equal objects must have equal hash codes; the reverse isn't required. If I override `equals` without `hashCode`, two equal keys can land in different buckets, so a `HashMap` lookup or `HashSet` de-duplication fails. Keys should also be immutable, because changing a field used in the hash after insertion makes the entry unreachable."
+
+**Tiếng Việt**
+
+**Nó là gì?** Luật chơi giữa equals và hashCode: nếu hai thứ được coi là "bằng nhau" thì phải có cùng số băm.
+
+**Ví dụ đời thường:** hai tờ phiếu cùng tên và cùng số CMND. equals là cách kiểm tra hai tờ giống nhau; hashCode là số ghi trên ngăn tủ. Nếu hai tờ giống nhau mà lại được cất vào hai ngăn khác nhau, lần sau bạn tìm sẽ không thấy.
+
+```java
+class Nguoi {
+    String cmnd;
+    @Override public boolean equals(Object o) {
+        return o instanceof Nguoi n && cmnd.equals(n.cmnd);   // so theo CMND
+    }
+    @Override public int hashCode() {
+        return cmnd.hashCode();                                // băm theo đúng CMND
+    }
+}
+```
+
+**Thành phần:**
+- equals: phải có tính phản xạ, đối xứng, bắc cầu, nhất quán, và trả về false khi so với null.
+- hashCode: cùng một object phải trả về cùng số; và dựa trên đúng các trường equals đã dùng.
+
+**Nó chạy ra sao:** HashMap và HashSet làm hai bước: dùng hashCode để chọn ngăn, rồi dùng equals để tìm đúng món. Nếu hashCode lệch thì sẽ tìm nhầm ngăn.
+
+**Ưu điểm:** làm đúng luật thì collection hoạt động đúng với mọi loại key.
+
+**Nhược điểm:** rất dễ quên override hashCode khi đã override equals. Nếu trường dùng để băm có thể thay đổi, món đồ sẽ "biến mất" khỏi map.
+
+**Nên dùng khi nào:** khi class đại diện cho giá trị như tiền, tọa độ, mã đơn hàng. Dùng record thì Java tự làm cả hai.
+
+**English**
+
+**What it is:** the rule linking equals and hashCode: if two things count as equal, they must have the same hash number.
+
+**Everyday example:** two forms with the same name and the same ID number. equals checks whether two forms match; hashCode is the number on the drawer. If two matching forms go into different drawers, you will never find one of them later.
+
+```java
+class Person {
+    String id;
+    @Override public boolean equals(Object o) {
+        return o instanceof Person p && id.equals(p.id);   // compare by ID
+    }
+    @Override public int hashCode() {
+        return id.hashCode();                               // hash by the same ID
+    }
+}
+```
+
+**Components:**
+- equals: must be reflexive, symmetric, transitive, consistent, and return false for null.
+- hashCode: the same object must always give the same number, based on exactly the fields equals uses.
+
+**How it runs:** HashMap and HashSet work in two steps: hashCode chooses the drawer, then equals picks the right item. If hashCode is inconsistent, the search looks in the wrong drawer.
+
+**Pros:** when the rule holds, collections work correctly for any key type.
+
+**Cons:** easy to override equals and forget hashCode. If a field used in the hash can change, the item vanishes from the map.
+
+**When to use:** for value-like classes such as money, coordinates or order codes. Records do both automatically.
 
 **Q4. Why is String immutable?**
 
-"Four reasons: the string pool can share instances safely, strings are thread-safe without locking, the hash code can be cached which makes them good map keys, and security, since class names, file paths and connection strings can't be changed after validation."
+
+**Tiếng Việt**
+
+**Nó là gì?** String là chữ đã in trên giấy. Bạn không thể sửa chữ đã in; muốn đổi thì in tờ mới.
+
+**Ví dụ đời thường:** tấm biển tên đã khắc. Muốn đổi tên, bạn làm tấm biển mới, tấm cũ vẫn nguyên.
+
+```java
+String a = "Hà Nội";
+String b = a.toUpperCase();   // tạo chuỗi mới "HÀ NỘI"
+System.out.println(a);        // "Hà Nội" vẫn nguyên, không đổi
+```
+
+**Thành phần:**
+- Class `final`, không ai kế thừa để phá luật.
+- Dữ liệu nằm trong trường `private final`, không có method nào sửa.
+- Một ô nhớ `hash` được tính một lần và lưu lại.
+
+**Nó chạy ra sao:** các chữ giống nhau trong code dùng chung một tấm biển (string pool). Mọi phép biến đổi tạo tấm mới.
+
+**Ưu điểm:** nhiều luồng đọc chung không sợ bị đổi. Dùng làm key của map an toàn. Tiết kiệm bộ nhớ nhờ dùng chung.
+
+**Nhược điểm:** nối chuỗi trong vòng lặp tạo nhiều tấm biển tạm, rất tốn công.
+
+**Nên dùng khi nào:** dùng String cho giá trị không đổi. Khi cần ghép nhiều lần, dùng `StringBuilder`, giống như có một tờ giấy nháp để viết rồi mới in một lần.
+
+**English**
+
+**What it is:** a String is text printed on paper. You cannot edit printed text; to change it you print a new sheet.
+
+**Everyday example:** an engraved nameplate. To change the name you make a new plate, and the old one stays the same.
+
+```java
+String a = "Hanoi";
+String b = a.toUpperCase();   // creates a new string "HANOI"
+System.out.println(a);        // still "Hanoi", unchanged
+```
+
+**Components:**
+- A `final` class, so no one can subclass it to break the rule.
+- The data sits in a `private final` field, with no method that changes it.
+- A cached `hash` slot, computed once.
+
+**How it runs:** identical text literals share one plate (the string pool). Every transformation makes a new plate.
+
+**Pros:** many threads can read the same text safely. Safe as a map key. Shared text saves memory.
+
+**Cons:** joining text inside a loop makes many throwaway plates, which is slow.
+
+**When to use:** String for values that do not change. When you build text in several steps, use `StringBuilder`, like writing on a scrap sheet and printing once at the end.
 
 **Q5. ArrayList vs LinkedList? StringBuilder vs StringBuffer?**
 
-"`ArrayList` is backed by an array: O(1) random access, amortized O(1) append, O(n) insert in the middle. `LinkedList` has O(1) insert at a known node but O(n) access and poor cache locality, so in practice `ArrayList` or `ArrayDeque` is almost always faster. `StringBuffer` is synchronized; `StringBuilder` is not and is the default choice."
+
+**Tiếng Việt**
+
+**Nó là gì?** ArrayList và LinkedList là hai cách xếp hàng; StringBuilder và StringBuffer là hai cách ghép chữ.
+
+**Ví dụ đời thường:**
+- **ArrayList** giống dãy ghế đánh số. Tìm ghế số 50 rất nhanh. Muốn chen một người vào giữa thì phải dời cả dãy sau đó.
+- **LinkedList** giống chuỗi người nắm tay nhau. Chen vào giữa rất dễ (đổi tay hai người). Nhưng muốn tìm người thứ 50 thì phải đi qua 49 người.
+
+```java
+List<String> a = new ArrayList<>();   // dãy ghế
+List<String> b = new LinkedList<>();  // chuỗi người nắm tay
+a.get(50);   // nhảy thẳng tới ghế 50
+b.get(50);   // phải đếm từ đầu
+```
+
+**Thành phần:**
+- ArrayList: một mảng; khi đầy thì mua mảng to hơn khoảng 1,5 lần.
+- LinkedList: các node, mỗi node nắm hai tay (trước và sau).
+- StringBuilder: một tờ giấy nháp. StringBuffer: cũng là tờ nháp nhưng có khóa, mỗi lần viết phải xin khóa.
+
+**Nó chạy ra sao:** ArrayList truy cập theo số thứ tự rất nhanh, chen giữa chậm. LinkedList thì ngược lại.
+
+**Ưu điểm:** ArrayList nhanh và gọn trong hầu hết trường hợp. StringBuilder không có khóa nên nhanh.
+
+**Nhược điểm:** ArrayList chen giữa tốn công. LinkedList tốn bộ nhớ hơn và thường chậm hơn. StringBuffer chậm vì khóa mà thường không cần.
+
+**Nên dùng khi nào:** ArrayList là mặc định. Cần hàng đợi hay ngăn xếp thì dùng ArrayDeque. Ghép chữ trong một luồng thì dùng StringBuilder.
+
+**English**
+
+**What it is:** ArrayList and LinkedList are two ways to line people up; StringBuilder and StringBuffer are two ways to join text.
+
+**Everyday example:**
+- **ArrayList** is a row of numbered chairs. Jumping to chair 50 is instant. Squeezing a new person in the middle means shifting everyone after.
+- **LinkedList** is a chain of people holding hands. Inserting in the middle is easy (two people let go and re-grip). But finding person 50 means counting from the start.
+
+```java
+List<String> a = new ArrayList<>();   // row of chairs
+List<String> b = new LinkedList<>();  // chain of people
+a.get(50);   // jump straight to chair 50
+b.get(50);   // must count from the start
+```
+
+**Components:**
+- ArrayList: one array; when full, it allocates about 1.5 times more space.
+- LinkedList: nodes, each holding a link to the previous and next.
+- StringBuilder: a scrap sheet. StringBuffer: the same sheet, but every write needs a lock.
+
+**How it runs:** ArrayList is fast for jumping to an index, slow for middle inserts. LinkedList is the opposite.
+
+**Pros:** ArrayList is fast and compact in most cases. StringBuilder has no locks, so it is fast.
+
+**Cons:** ArrayList middle inserts cost a lot. LinkedList uses more memory and is usually slower. StringBuffer is slow because of locks you rarely need.
+
+**When to use:** ArrayList by default. Use ArrayDeque for queues and stacks. Use StringBuilder for building text on one thread.
 
 **Q6. Checked vs unchecked exceptions, and how do you design error handling in a service?**
 
-"Checked exceptions must be declared or handled; unchecked ones extend `RuntimeException`. In services I use unchecked domain exceptions, translate them in one place with `@RestControllerAdvice` into a consistent error body with an error code, log once at the boundary, and never swallow exceptions or use them for normal control flow."
+
+**Tiếng Việt**
+
+**Nó là gì?** Lỗi có hai loại. Checked: phải khai báo hoặc tự xử lý, giống bài tập về nhà bắt buộc nộp. Unchecked: không bắt buộc, thường là lỗi của chính lập trình viên.
+
+**Ví dụ đời thường:** đi mua hàng.
+- Checked: "hết tiền", bạn phải nghĩ cách xử lý trước khi đi.
+- Unchecked: "quên mang ví", một lỗi do bạn bất cẩn, không ai ép bạn phải khai trước.
+
+```java
+void rutTien(int so) throws HetTienException { ... }   // checked: báo trước cho người gọi
+void chiaCho0(int x) { int y = x / 0; }                // unchecked: lỗi lập trình
+```
+
+**Thành phần:**
+- `try` để thử làm việc; `catch` để bắt lỗi; `finally` để luôn dọn dẹp.
+- `try-with-resources` tự đóng file hoặc kết nối khi xong việc.
+
+**Nó chạy ra sao:** khi có lỗi, chương trình nhảy ngược lên từng tầng gọi cho tới khi gặp chỗ bắt lỗi. Trên đường đi, `finally` vẫn được chạy.
+
+**Ưu điểm:** checked buộc người dùng API xử lý lỗi có thể phục hồi. Unchecked giữ chữ ký hàm gọn.
+
+**Nhược điểm:** checked dễ bị bắt rồi nuốt mất. Unchecked dễ bị quên nếu không có chỗ xử lý chung.
+
+**Nên dùng khi nào:** trong service, tạo lỗi nghiệp vụ dạng unchecked (ví dụ không tìm thấy đơn hàng), rồi đổi thành một câu trả lời lỗi thống nhất ở một chỗ duy nhất. Ghi log một lần ở ngoài cùng và không nuốt lỗi.
+
+**English**
+
+**What it is:** there are two kinds of errors. Checked: you must declare or handle them, like homework you have to hand in. Unchecked: optional to handle, usually a mistake in the code.
+
+**Everyday example:** going shopping.
+- Checked: "no money left". You must plan what to do before you go.
+- Unchecked: "forgot your wallet", a mistake you made; nobody forces you to plan for it.
+
+```java
+void withdraw(int amount) throws NoMoneyException { ... }  // checked: tell the caller up front
+void divide(int x) { int y = x / 0; }                       // unchecked: a coding mistake
+```
+
+**Components:**
+- `try` to attempt work, `catch` to handle an error, `finally` to always clean up.
+- `try-with-resources` closes files or connections automatically when finished.
+
+**How it runs:** when an error happens, execution jumps back up the call chain until a `catch` handles it. On the way, `finally` blocks still run.
+
+**Pros:** checked exceptions force callers to deal with recoverable failures. Unchecked ones keep method signatures short.
+
+**Cons:** checked exceptions are often caught and silently ignored. Unchecked ones are easy to forget without a central handler.
+
+**When to use:** in services, create unchecked business errors (for example "order not found"), turn them into one standard error response in one place, log once at the outer edge, and never ignore an error silently.
 
 ### Java 8 đến 21
 
 **Q7. Explain the Stream API. What is the difference between map and flatMap?**
 
+
 **Tiếng Việt**
 
-Stream có **ba thành phần**:
+**Nó là gì?** Stream là cái băng chuyền trong nhà máy. Hàng đi qua từng trạm: lọc, biến đổi, rồi đóng gói.
 
-1. **Nguồn (source):** nơi sinh ra luồng. Ví dụ `collection.stream()`, `Arrays.stream(arr)`, `Stream.of(...)`, `Stream.iterate(...)`, `IntStream.range(...)`, `BufferedReader.lines()`. Nguồn chỉ cung cấp phần tử, không tự tính toán và không sửa dữ liệu gốc.
-2. **Thao tác trung gian (intermediate):** `filter`, `map`, `flatMap`, `sorted`, `distinct`, `peek`, `limit`, `skip`. Mỗi thao tác trả về một Stream mới và **chỉ ghi nhận công thức**, chưa chạy.
-3. **Thao tác kết thúc (terminal):** `collect`, `forEach`, `reduce`, `count`, `findFirst`, `anyMatch`, `toList()`. Chỉ khi có thao tác này, cả pipeline mới chạy, và luồng bị tiêu thụ.
+**Ví dụ đời thường:** danh sách học sinh. Lấy ra những bạn trên 8 điểm, đổi thành tên viết hoa, rồi gom thành một danh sách.
 
-**Cách chúng hoạt động**
+```java
+List<String> ten = hocSinh.stream()
+    .filter(hs -> hs.diem() > 8)       // trạm 1: lọc
+    .map(hs -> hs.ten().toUpperCase()) // trạm 2: biến đổi
+    .toList();                         // trạm 3: đóng gói
+```
 
-- **Lazy, kéo từng phần tử (pull):** khi terminal được gọi, từng phần tử được kéo qua toàn bộ chuỗi thao tác. Với `filter` rồi `map`, mỗi phần tử đi xong cả hai bước rồi mới đến phần tử tiếp theo, nên không có collection trung gian nào được tạo.
-- **Short-circuit:** `findFirst`, `anyMatch`, `limit` dừng ngay khi đủ kết quả. Nhờ vậy `Stream.iterate` (vô hạn) vẫn kết thúc nếu có `limit`.
-- **Stateless và stateful:** `filter`, `map` không cần nhớ gì giữa các phần tử. `sorted` và `distinct` phải giữ trạng thái (gom toàn bộ hoặc ghi nhớ đã gặp), nên chúng chặn luồng ở đó.
-- **Dùng một lần:** sau khi có terminal, stream đóng lại. Gọi tiếp sẽ ném `IllegalStateException`.
+**Thành phần (3 phần):**
+1. **Nguồn:** nơi hàng bắt đầu. Ví dụ `list.stream()`.
+2. **Trạm trung gian:** `filter` (lọc), `map` (đổi), `sorted` (sắp xếp)... Mỗi trạm chỉ ghi lại việc phải làm, chưa làm ngay.
+3. **Trạm kết thúc:** `toList()`, `count()`, `forEach()`... Chỉ khi có trạm này, băng chuyền mới chạy thật.
 
-**`map` khác `flatMap` thế nào?**
+**Nó chạy ra sao:** giống một bạn học sinh đứng đầu băng chuyền. Bạn lấy từng em, đưa qua trạm lọc, rồi trạm đổi, rồi cất đi. Xong một em mới lấy em kế. Vì vậy không cần tạo danh sách trung gian. Nếu tìm thấy đủ kết quả (ví dụ `findFirst`) thì dừng luôn, không chạy tiếp.
 
-- `map(f)`: mỗi phần tử ra **đúng một** giá trị. `Stream<T>` thành `Stream<R>`. Nếu `f` trả về mảng, kết quả là `Stream<String[]>`.
-- `flatMap(f)`: mỗi phần tử ra **một Stream**, rồi các Stream con được nối phẳng lại. Ví dụ đưa danh sách dòng thành danh sách từ: `lines.stream().flatMap(l -> Arrays.stream(l.split(" ")))`.
+**map khác flatMap thế nào?**
+- `map`: mỗi học sinh ra đúng một kết quả. Ví dụ đổi mỗi người thành tên viết hoa.
+- `flatMap`: mỗi học sinh ra một nhóm kết quả, rồi gom các nhóm lại thành một danh sách phẳng. Ví dụ mỗi người có nhiều môn học, muốn có danh sách tất cả các môn:
+```java
+hocSinh.stream().flatMap(hs -> hs.monHoc().stream())  // ra một danh sách môn phẳng
+```
 
-Ví dụ đã chạy trên JDK 21: pipeline chỉ in "filter" và "map" khi `findFirst()` được gọi; `["a b", "c d e"]` qua `flatMap` cho 5 từ, qua `map` cho 2 mảng; gọi `count()` lần hai trên cùng stream ném lỗi "stream has already been operated upon or closed".
+**Ưu điểm:** code ngắn, đọc như kể chuyện. Dừng sớm khi đủ kết quả.
 
-Dùng `parallel()` chỉ khi dữ liệu lớn và phép toán kết hợp được (xem [Stream API dùng cho đúng](#jc-stream-api)).
+**Nhược điểm:** khó gỡ lỗi khi có nhiều bước. Lambda làm thay đổi bên ngoài thì khó đoán.
+
+**Nên dùng khi nào:** lọc và biến đổi một danh sách vừa phải. Nếu chỉ là vòng lặp ngắn, `for` thường dễ đọc hơn.
 
 **English**
 
-A stream has **three parts**:
+**What it is:** a Stream is a factory conveyor belt. Items pass through stations: filter, transform, then pack.
 
-1. **Source:** where the stream comes from, such as `collection.stream()`, `Arrays.stream(arr)`, `Stream.of(...)`, `Stream.iterate(...)`, `IntStream.range(...)` or `BufferedReader.lines()`. The source only supplies elements; it computes nothing and does not modify the original data.
-2. **Intermediate operations:** `filter`, `map`, `flatMap`, `sorted`, `distinct`, `peek`, `limit`, `skip`. Each returns a new Stream and **only records the recipe**; nothing runs yet.
-3. **Terminal operation:** `collect`, `forEach`, `reduce`, `count`, `findFirst`, `anyMatch`, `toList()`. Only this call runs the whole pipeline, and it consumes the stream.
+**Everyday example:** a list of students. Pick those with over 8 points, turn their names into capitals, and collect them into a list.
 
-**How they work**
+```java
+List<String> names = students.stream()
+    .filter(s -> s.score() > 8)          // station 1: filter
+    .map(s -> s.name().toUpperCase())    // station 2: transform
+    .toList();                           // station 3: pack
+```
 
-- **Lazy, pull-based:** when the terminal operation is called, each element is pulled through the whole chain. With `filter` then `map`, each element passes both steps before the next one starts, so no intermediate collection is built.
-- **Short-circuiting:** `findFirst`, `anyMatch` and `limit` stop as soon as they have enough. That is why an infinite `Stream.iterate` still finishes when a `limit` is present.
-- **Stateless and stateful:** `filter` and `map` need no memory between elements. `sorted` and `distinct` must hold state (buffer everything, or remember what they have seen), so they block the flow at that point.
-- **Single use:** after a terminal operation the stream is closed. Calling another operation throws `IllegalStateException`.
+**Components (3 parts):**
+1. **Source:** where the items start, such as `list.stream()`.
+2. **Intermediate stations:** `filter`, `map`, `sorted`. Each one only writes down the job; nothing runs yet.
+3. **Terminal station:** `toList()`, `count()`, `forEach()`. Only now does the belt actually run.
 
-**How does `map` differ from `flatMap`?**
+**How it runs:** think of one student taking each item down the belt. Each item goes through filter, then transform, then gets packed. Then the next item starts. No middle list is built. If enough results are found (for example with `findFirst`), it stops early.
 
-- `map(f)`: each element produces **exactly one** value. `Stream<T>` becomes `Stream<R>`. If `f` returns an array, the result is `Stream<String[]>`.
-- `flatMap(f)`: each element produces **a Stream**, and the resulting sub-streams are concatenated into one. For example, turning lines into words: `lines.stream().flatMap(l -> Arrays.stream(l.split(" ")))`.
+**map versus flatMap:**
+- `map`: each student gives exactly one result, such as the capitalised name.
+- `flatMap`: each student gives a group of results, and the groups are merged into one flat list. For example, every student has several subjects and you want all subjects in one list:
+```java
+students.stream().flatMap(s -> s.subjects().stream())   // one flat list of subjects
+```
 
-Verified on JDK 21: the pipeline printed "filter" and "map" only when `findFirst()` was called; `["a b", "c d e"]` gives 5 words through `flatMap` and 2 arrays through `map`; calling `count()` a second time on the same stream threw "stream has already been operated upon or closed".
+**Pros:** short code that reads like a sentence. Stops early when enough is found.
 
-Use `parallel()` only when the data is large and the operation is associative (see [Using the Stream API properly](#jc-stream-api)).
+**Cons:** hard to debug with many steps. Lambdas that change outside variables are hard to predict.
 
+**When to use:** filtering and transforming a moderate list. For a short loop, a plain `for` is often easier to read.
 
 **Q8. What newer Java features have you used?**
 
-"Records for immutable DTOs, sealed interfaces to model a closed set of types, pattern matching for `instanceof` and `switch`, text blocks, and `var` for local variables. In Java 21, virtual threads and sequenced collections. Records with sealed types and `switch` let the compiler check that every case is handled."
+
+**Tiếng Việt**
+
+**Nó là gì?** Những tính năng mới của Java (từ 14 đến 21) giúp viết ít code hơn và để trình biên dịch bắt lỗi sớm.
+
+**Ví dụ đời thường:** trước đây bạn phải viết cả một tờ khai dài để điền thông tin một học sinh. Giờ có tờ khai ngắn sẵn mẫu.
+
+```java
+record HocSinh(String ten, int diem) {}   // một dòng thay cho cả class dài dòng
+```
+
+**Thành phần chính:**
+- **record:** một loại class chỉ để giữ dữ liệu, không đổi được. Java tự viết hàm khởi tạo, so sánh và in ra.
+- **sealed:** một danh sách kiểu đóng, ví dụ "thanh toán chỉ có ba loại: thành công, thất bại, đang chờ".
+- **pattern matching:** kiểm tra kiểu và lấy dữ liệu ra cùng lúc.
+- **var, text block, virtual thread:** những cải tiến nhỏ giúp viết gọn và chạy nhiều việc cùng lúc.
+
+```java
+sealed interface KetQua permits ThanhCong, ThatBai {}
+record ThanhCong(String ma) implements KetQua {}
+record ThatBai(String ly do) implements KetQua {}
+
+String noi(KetQua kq) {
+    return switch (kq) {
+        case ThanhCong t -> "Được rồi, mã " + t.ma();
+        case ThatBai f   -> "Lỗi: " + f.reason();   // thiếu nhánh nào thì báo lỗi lúc biên dịch
+    };
+}
+```
+
+**Nó chạy ra sao:** trình biên dịch kiểm tra `switch` đã xử lý hết các loại trong `sealed`. Nếu thiếu, code không biên dịch được.
+
+**Ưu điểm:** ít code lặp, lỗi bị bắt sớm.
+
+**Nhược điểm:** record không hợp với đối tượng có dữ liệu hay đổi (như entity trong database). Người quen code cũ thấy lạ.
+
+**Nên dùng khi nào:** record cho dữ liệu trao đổi; sealed cho những tập trạng thái cố định; pattern matching khi cần rẽ nhánh theo loại.
+
+**English**
+
+**What it is:** Java features from versions 14 to 21 that make code shorter and let the compiler catch mistakes early.
+
+**Everyday example:** before, you had to fill a long form for each student. Now there is a short pre-printed form.
+
+```java
+record Student(String name, int score) {}   // one line instead of a long class
+```
+
+**Main components:**
+- **record:** a class that only holds data and cannot change. Java writes the constructor, comparison and printing for you.
+- **sealed:** a closed list of types, for example "a payment is only: success, failure, or pending".
+- **pattern matching:** check the type and pull out its data in one step.
+- **var, text blocks, virtual threads:** smaller improvements that make code tidier and allow many jobs at once.
+
+```java
+sealed interface Result permits Success, Failure {}
+record Success(String code) implements Result {}
+record Failure(String reason) implements Result {}
+
+String show(Result r) {
+    return switch (r) {
+        case Success s -> "OK, code " + s.code();
+        case Failure f -> "Error: " + f.reason();   // a missing case is a compile error
+    };
+}
+```
+
+**How it runs:** the compiler checks that the `switch` covers every type in the `sealed` list. If one is missing, the code will not compile.
+
+**Pros:** less repeated code, mistakes caught early.
+
+**Cons:** records do not suit objects whose data changes (such as database entities). People used to older code find it unfamiliar.
+
+**When to use:** records for data passed around; sealed types for fixed sets of states; pattern matching when branching by type.
 
 **Q9. What is Optional for, and how is it misused?**
 
-"It's a return type that makes 'no result' explicit. Misuses are calling `get()` without checking, using it for fields or method parameters, and wrapping collections, where an empty collection is better. I prefer `map`, `orElseGet` and `orElseThrow`."
+
+**Tiếng Việt**
+
+**Nó là gì?** Optional là cái hộp có thể rỗng. Trên hộp ghi rõ: "có thể không có gì bên trong".
+
+**Ví dụ đời thường:** bạn hỏi bạn "có ai ở nhà không?". Câu trả lời có thể là "có", hoặc "không có ai". Optional buộc bạn phải nghĩ tới trường hợp "không có ai" thay vì mở cửa mà không nhìn.
+
+```java
+Optional<HocSinh> hs = timTheoTen("Nam");   // có thể rỗng
+hs.ifPresent(h -> System.out.println(h.ten()));   // chỉ in khi có
+String ten = hs.map(HocSinh::ten).orElse("Không ai");
+```
+
+**Thành phần:**
+- Cách tạo: `of`, `ofNullable`, `empty`.
+- Cách biến đổi: `map`, `flatMap`, `filter`.
+- Cách lấy ra: `orElse`, `orElseGet`, `orElseThrow`, `ifPresent`.
+
+**Nó chạy ra sao:** nếu hộp có đồ thì `map` đổi đồ. Nếu hộp rỗng thì `map` không chạy, trả về hộp rỗng. `orElse(x)` luôn tính sẵn `x`, còn `orElseGet` chỉ tính khi hộp rỗng.
+
+**Ưu điểm:** nhìn kiểu trả về là biết có thể rỗng. Buộc người dùng phải xử lý.
+
+**Nhược điểm:** tốn thêm một cái hộp mỗi lần dùng. Gọi `get()` mà không kiểm tra là lỗi phổ biến nhất. Không nên làm trường của class hay tham số hàm.
+
+**Nên dùng khi nào:** làm kiểu trả về của hàm tìm kiếm như `timTheoId`. Không dùng cho trường, tham số, hay danh sách (danh sách rỗng đã đủ rồi).
+
+**English**
+
+**What it is:** Optional is a box that may be empty. The label on the box says "there might be nothing inside".
+
+**Everyday example:** you ask "is anyone home?" The answer might be "yes" or "no one is home". Optional forces you to think about the "no one" case instead of opening the door without looking.
+
+```java
+Optional<Student> s = findByName("Nam");               // might be empty
+s.ifPresent(st -> System.out.println(st.name()));      // print only if present
+String name = s.map(Student::name).orElse("Nobody");
+```
+
+**Components:**
+- Creating: `of`, `ofNullable`, `empty`.
+- Transforming: `map`, `flatMap`, `filter`.
+- Taking the value out: `orElse`, `orElseGet`, `orElseThrow`, `ifPresent`.
+
+**How it runs:** if the box has something, `map` changes it. If the box is empty, `map` does nothing and returns an empty box. `orElse(x)` always computes `x` first, while `orElseGet` computes only when empty.
+
+**Pros:** the return type shows the result may be missing, so callers must handle it.
+
+**Cons:** each use creates an extra box. Calling `get()` without a check is the most common mistake. Not meant for class fields or method parameters.
+
+**When to use:** as the return type of lookup methods such as `findById`. Not for fields, parameters or lists (an empty list already means "nothing").
 
 ### JVM và bộ nhớ
 
 **Q10. Describe the JVM memory areas.**
 
-"The heap holds objects and is split into a young generation, with Eden and survivor spaces, and an old generation. Metaspace holds class metadata in native memory. Each thread has its own stack for frames and local variables. There is also the code cache for JIT-compiled code. `StackOverflowError` comes from deep recursion; `OutOfMemoryError` can come from heap, metaspace or direct memory."
+
+**Tiếng Việt**
+
+**Nó là gì?** JVM chia bộ nhớ thành các ngăn khác nhau, mỗi ngăn có một việc riêng. Giống như nhà có phòng khách, phòng ngủ và kho.
+
+**Ví dụ đời thường:** một nhà hàng.
+- **Heap** là kho chứa đồ ăn (object). Đồ mới được đưa vào "bếp nhỏ" (Eden). Đồ còn dùng được thì chuyển sang "tủ tạm" (survivor). Đồ dùng lâu thì chuyển sang "kho lớn" (old generation).
+- **Stack** là bàn làm việc riêng của mỗi đầu bếp (luồng): ghi những việc đang làm.
+- **Metaspace** là sổ ghi công thức nấu ăn (thông tin về class).
+
+```java
+void a() { int x = 5; b(); }   // x nằm trên bàn làm việc (stack)
+Person p = new Person();       // đối tượng nằm trong kho (heap)
+```
+
+**Thành phần:** heap (eden, survivor, old), stack của từng luồng, metaspace, code cache, và vài vùng nhỏ khác.
+
+**Nó chạy ra sao:** đồ mới vào bếp nhỏ. Dọn bếp (minor GC) thì đồ còn dùng chuyển sang tủ tạm, đồ dùng lâu chuyển sang kho. Dọn kho lớn là major GC. Nếu gọi hàm lồng nhau quá sâu, bàn làm việc đầy và sinh ra `StackOverflowError`. Nếu kho đầy, sinh ra `OutOfMemoryError`.
+
+**Ưu điểm:** tự dọn dẹp, không cần tự xóa.
+
+**Nhược điểm:** lúc dọn có thể đứng hình một chút; OOM có nhiều nguyên nhân.
+
+**Nên dùng khi nào:** khi chỉnh cấu hình như `-Xmx` (kích cỡ kho). Đo bằng GC log trước khi chỉnh.
+
+**English**
+
+**What it is:** the JVM splits memory into areas, each with a job, like the rooms of a house.
+
+**Everyday example:** a restaurant kitchen.
+- **Heap** is the food storage (objects). New food goes to the small prep counter (Eden). Food that is still in use moves to a small fridge (survivor spaces). Food kept a long time goes to the big warehouse (old generation).
+- **Stack** is each cook's (thread's) personal notepad for the current task.
+- **Metaspace** is the recipe book (class information).
+
+```java
+void a() { int x = 5; b(); }   // x sits on the notepad (stack)
+Person p = new Person();       // the object lives in the warehouse (heap)
+```
+
+**Components:** the heap (Eden, survivors, old generation), each thread's stack, metaspace, the code cache, and a few smaller areas.
+
+**How it runs:** new items go to the prep counter. Cleaning the counter (minor GC) moves items still in use to the fridge, and long-kept items to the warehouse. Cleaning the warehouse is a major GC. Calls nested too deeply fill the notepad and cause `StackOverflowError`. A full warehouse causes `OutOfMemoryError`.
+
+**Pros:** cleanup is automatic; nobody has to free memory by hand.
+
+**Cons:** cleaning can cause short pauses; OOM has many possible causes.
+
+**When to use:** when tuning settings such as `-Xmx` (warehouse size). Measure with GC logs before changing anything.
 
 **Q11. Which garbage collectors do you know, and how do you choose?**
 
-"G1 is the default: region-based, aims for a pause-time target, good for most services. ZGC does almost all work concurrently, with pauses typically under a millisecond even on large heaps, and has been generational since Java 21; I'd pick it for latency-sensitive services. Parallel GC maximizes throughput for batch jobs. I start with the default, set heap size, enable GC logs, and tune only after measuring."
+
+**Tiếng Việt**
+
+**Nó là gì?** Garbage collector là người dọn rác: nó tìm và xóa những object không còn ai dùng.
+
+**Ví dụ đời thường:** dọn nhà. Có người dọn nhanh mà vẫn làm nhà chật cứng, có người dọn kỹ nhưng mỗi lần phải dừng cả nhà.
+
+**Các loại chính:**
+- **G1:** dọn từng khu nhỏ, cố giữ thời gian dừng dưới một mục tiêu. Mặc định của Java.
+- **ZGC:** dọn gần như song song với việc đang làm, dừng rất ngắn (thường dưới 1 mili giây), kể cả với kho lớn.
+- **Parallel:** dừng nhà rồi dọn thật nhanh bằng nhiều người. Ít dừng nhiều nhưng mỗi lần dừng hơi lâu.
+
+```bash
+java -XX:+UseG1GC -jar app.jar     # chọn G1
+java -XX:+UseZGC -jar app.jar      # chọn ZGC
+```
+
+**Nó chạy ra sao:** G1 chia kho thành nhiều ô, dọn ô nào có nhiều rác nhất trước. ZGC đánh dấu và dời đồ trong lúc nhà vẫn hoạt động. Parallel dừng nhà rồi dùng nhiều người dọn.
+
+**Ưu điểm:** G1 cân bằng, dễ dùng. ZGC dừng rất ngắn. Parallel làm được nhiều việc nhất trong một lần.
+
+**Nhược điểm:** G1 vẫn có lúc dừng nhẹ khi tải lớn. ZGC tốn thêm CPU và bộ nhớ. Parallel dừng lâu với kho lớn.
+
+**Nên dùng khi nào:** G1 mặc định cho đa số service. ZGC khi cần phản hồi nhanh như API thanh toán. Parallel cho batch chạy đêm không cần nhanh. Chỉ đổi khi đã đo.
+
+**English**
+
+**What it is:** the garbage collector is the cleaner that finds and removes objects nobody uses anymore.
+
+**Everyday example:** cleaning a house. One cleaner is quick but leaves the house cluttered; another is thorough but stops the whole house each time.
+
+**The main types:**
+- **G1:** cleans small zones at a time and tries to keep each pause under a target. The Java default.
+- **ZGC:** cleans almost while the house keeps running, with pauses usually under 1 millisecond, even with large heaps.
+- **Parallel:** stops the house and cleans fast with many people. Fewer cleanings, but each stop is longer.
+
+```bash
+java -XX:+UseG1GC -jar app.jar     # choose G1
+java -XX:+UseZGC -jar app.jar      # choose ZGC
+```
+
+**How it runs:** G1 splits the heap into zones and cleans the zones with the most garbage first. ZGC marks and moves objects while the application keeps running. Parallel pauses the application and cleans with several threads.
+
+**Pros:** G1 is balanced and easy. ZGC pauses very briefly. Parallel does the most work per cleaning.
+
+**Cons:** G1 can still pause a little under heavy load. ZGC uses more CPU and memory. Parallel pauses long on big heaps.
+
+**When to use:** G1 as the default for most services. ZGC when quick responses matter, such as payment APIs. Parallel for overnight batch jobs. Change settings only after measuring.
 
 **Q12. How do you find a memory leak?**
 
-"I confirm it first: old generation usage keeps growing after full GCs. Then I take a heap dump, with `jcmd` or `-XX:+HeapDumpOnOutOfMemoryError`, and open it in Eclipse MAT to look at the dominator tree and the path to GC roots. Typical causes are static or unbounded caches, `ThreadLocal` values in pooled threads, listeners never removed, and unclosed resources. At \[Opswat/DXC\] I found \[sự cố thật nếu có\]."
+
+**Tiếng Việt**
+
+**Nó là gì?** Memory leak là khi một object không còn cần nữa, nhưng vẫn có ai đó giữ nó, nên người dọn rác không dám xóa.
+
+**Ví dụ đời thường:** bạn giữ mọi tờ báo cũ trong nhà "phòng khi cần". Dần dần nhà đầy báo, không còn chỗ đi lại.
+
+```java
+static List<byte[]> cache = new ArrayList<>();   // static: không bao giờ được dọn
+void xuLy() { cache.add(new byte[1_000_000]); }  // mỗi lần gọi thêm 1 MB, không bao giờ bớt
+```
+
+**Thành phần:**
+- Những "điểm gốc" mà GC luôn coi là đang dùng: biến static, các luồng đang chạy.
+- Chuỗi tham chiếu từ điểm gốc đến object.
+- Công cụ: GC log (xem bộ nhớ tăng), heap dump (chụp ảnh toàn bộ bộ nhớ), Eclipse MAT (phân tích ảnh đó).
+
+**Nó chạy ra sao:**
+1. Thấy bộ nhớ cứ tăng dần qua nhiều lần dọn, không giảm.
+2. Chụp heap dump khi service đang chậm.
+3. Dùng MAT để tìm object chiếm nhiều chỗ nhất, rồi xem nó được giữ bởi ai.
+4. Sửa chỗ giữ: giới hạn cache, gỡ listener, đóng tài nguyên.
+
+**Ưu điểm:** heap dump chỉ ra chính xác ai đang giữ.
+
+**Nhược điểm:** file dump rất lớn, tạo ra có thể làm chậm service một lúc; phân tích cần kinh nghiệm.
+
+**Nên dùng khi nào:** khi bộ nhớ tăng đều và không giảm sau khi dọn kỹ. Chụp dump khi còn chạy được, đừng chờ đến khi OOM.
+
+**English**
+
+**What it is:** a memory leak is when an object is no longer needed but something still holds it, so the cleaner cannot remove it.
+
+**Everyday example:** you keep every old newspaper "just in case". Slowly the house fills up and there is no room to walk.
+
+```java
+static List<byte[]> cache = new ArrayList<>();   // static: never cleaned up
+void process() { cache.add(new byte[1_000_000]); } // adds 1 MB each call, never removed
+```
+
+**Components:**
+- "Root" points that the GC always treats as in use: static fields and running threads.
+- The chain of references from a root to an object.
+- Tools: GC logs (show memory growing), heap dumps (a snapshot of all memory), Eclipse MAT (analyses that snapshot).
+
+**How it runs:**
+1. Notice memory keeps growing across many cleanings and never drops.
+2. Take a heap dump while the service is still slow.
+3. Use MAT to find the biggest object and see what holds it.
+4. Fix the holder: limit the cache, remove listeners, close resources.
+
+**Pros:** a heap dump points to exactly what is holding the memory.
+
+**Cons:** dumps are big and can briefly slow the service; reading them takes practice.
+
+**When to use:** when memory keeps climbing and does not fall after full cleanings. Take the dump while the service still runs, not after it has crashed.
 
 **Q13. How do class loaders work?**
 
-"There are three built-in loaders: bootstrap, platform and application. They follow parent delegation: a loader asks its parent first and loads the class itself only if the parent can't, which prevents core classes from being replaced. A class is identified by its name plus its loader, which is why the same class loaded twice causes `ClassCastException` in app servers."
+
+**Tiếng Việt**
+
+**Nó là gì?** Class loader là người mang sách (file .class) vào nhà (JVM) và làm cho nó thành class dùng được.
+
+**Ví dụ đời thường:** thư viện có nhiều cấp. Muốn mượn một cuốn, thủ thư trường hỏi thư viện thành phố trước; nếu không có mới tự đi tìm. Nhờ vậy sách chuẩn không bị ai thay thế.
+
+**Các người mang sách:**
+- **Bootstrap:** mang sách nền của Java (như String, List).
+- **Platform:** mang các sách hệ thống khác.
+- **Application:** mang sách của chính ứng dụng bạn.
+
+**Nó chạy ra sao:** mỗi người mang sách hỏi cấp trên trước. Chỉ khi cấp trên không có mới tự mang. Một class được nhận diện bằng tên và người mang nó. Cùng một tên nhưng do hai người mang khác nhau thì là hai class khác nhau, nên ép kiểu sẽ lỗi `ClassCastException`.
+
+**Ưu điểm:** an toàn; tách được plugin khỏi ứng dụng chính.
+
+**Nhược điểm:** lỗi thiếu class khó đoán (`ClassNotFoundException` hoặc `NoClassDefFoundError`).
+
+**Nên dùng khi nào:** thường không cần tự viết. Chỉ cần khi làm plugin hoặc nạp class lúc đang chạy.
+
+**English**
+
+**What it is:** a class loader is the person who carries a book (a .class file) into the house (the JVM) and makes it usable as a class.
+
+**Everyday example:** a library with several levels. To borrow a book, the school librarian first asks the city library; only if it is not there does the school search on its own. That way, standard books are never replaced by someone else's copy.
+
+**The carriers:**
+- **Bootstrap:** carries Java's core books (such as String and List).
+- **Platform:** carries other system books.
+- **Application:** carries your own application's books.
+
+**How it runs:** each carrier asks its superior first and only fetches the book itself if the superior has none. A class is identified by its name and by who carried it. The same name carried by two different carriers gives two different classes, so casting between them fails with `ClassCastException`.
+
+**Pros:** safe; keeps plugins separate from the main application.
+
+**Cons:** missing-class errors are hard to read (`ClassNotFoundException` or `NoClassDefFoundError`).
+
+**When to use:** you rarely write one yourself. Only for plugins or loading classes while the program runs.
 
 ### Concurrency
 
 **Q14. volatile vs synchronized vs Atomic classes?**
 
-"`volatile` guarantees visibility and ordering for a single variable but not atomicity of compound actions such as `count++`. `synchronized` gives mutual exclusion and visibility. Atomic classes use CAS for lock-free atomic updates of one variable; `LongAdder` is better under high contention. For anything involving several variables I use a lock or an immutable snapshot."
+
+**Tiếng Việt**
+
+**Nó là gì?** Ba cách để nhiều luồng không làm hỏng dữ liệu chung: `volatile`, `synchronized`, và `Atomic`.
+
+**Ví dụ đời thường:** một cuốn sổ chung để đếm khách vào cửa.
+- **volatile:** có một cái bảng lớn ghi số hiện tại ngoài cửa. Ai nhìn cũng thấy số mới nhất. Nhưng hai người cùng viết số mới một lúc vẫn có thể sai.
+- **synchronized:** chỉ một người được cầm bút ghi sổ. Muốn ghi thì xếp hàng, xong trả bút.
+- **Atomic (ví dụ AtomicInteger):** một cây bút thông minh: "nếu số đang là 5 thì đổi thành 6, không thì thử lại". Không ai phải đứng chờ nhau.
+
+```java
+AtomicInteger dem = new AtomicInteger();
+dem.incrementAndGet();          // đếm an toàn, không cần khóa
+```
+
+**Thành phần:**
+- volatile: đánh dấu biến để mọi luồng đều thấy giá trị mới nhất.
+- synchronized: một khóa; luồng vào trước, luồng sau phải chờ.
+- Atomic: thao tác "so sánh rồi đổi" trong một bước (CAS).
+
+**Nó chạy ra sao:** `count++` gồm ba bước (đọc, cộng, ghi), `volatile` không khóa được ba bước này, nên vẫn sai. `synchronized` và Atomic thì an toàn.
+
+**Ưu điểm:** volatile rất nhẹ. synchronized đơn giản và dùng được cho nhiều biến cùng lúc. Atomic không cần chờ khi ít tranh chấp.
+
+**Nhược điểm:** volatile không đủ cho thao tác nhiều bước. synchronized có thể làm luồng chờ lâu và có thể deadlock.
+
+**Nên dùng khi nào:** volatile cho cờ "dừng lại" hoặc giá trị đọc nhiều. Atomic cho bộ đếm. synchronized khi phải đổi nhiều biến cùng lúc.
+
+**English**
+
+**What it is:** three ways to keep shared data correct when several threads use it: `volatile`, `synchronized`, and `Atomic`.
+
+**Everyday example:** a shared board counting visitors at the door.
+- **volatile:** a big board shows the current number. Everyone can see the latest value. But if two people write new numbers at the same moment, it can still go wrong.
+- **synchronized:** only one person holds the pen. Others queue up and wait their turn.
+- **Atomic (such as AtomicInteger):** a smart pen: "if the number is 5, change it to 6; otherwise try again." Nobody has to wait in a queue.
+
+```java
+AtomicInteger count = new AtomicInteger();
+count.incrementAndGet();          // safe counting without a lock
+```
+
+**Components:**
+- volatile: a marker making every thread see the latest value.
+- synchronized: a lock; the first thread in makes the others wait.
+- Atomic: a "compare and swap" step done in one go (CAS).
+
+**How it runs:** `count++` has three steps (read, add, write). `volatile` does not lock those steps together, so it can still go wrong. `synchronized` and Atomic keep them together safely.
+
+**Pros:** volatile is very light. synchronized is simple and can protect several variables. Atomic does not make threads wait when there is little conflict.
+
+**Cons:** volatile is not enough for multi-step work. synchronized can make threads wait a long time and can deadlock.
+
+**When to use:** volatile for a "stop" flag or values read often and written rarely. Atomic for counters. synchronized when several variables must change together.
 
 **Q15. How does ThreadPoolExecutor decide when to create threads?**
 
-"It creates threads up to the core size, then puts tasks in the queue, and only when the queue is full creates threads up to the maximum. After that the rejection policy applies. So with an unbounded queue the maximum size is never used and memory can grow without limit. I size bounded queues deliberately, use `CallerRunsPolicy` for back-pressure, and keep separate pools for CPU-bound and blocking work."
+
+**Tiếng Việt**
+
+**Nó là gì?** ThreadPoolExecutor là một đội nhân viên (luồng) với một hàng chờ việc.
+
+**Ví dụ đời thường:** một quán cà phê.
+- Có một số nhân viên cố định (corePoolSize).
+- Khi đông quá, có thể gọi thêm nhân viên tạm thời (maximumPoolSize).
+- Khách đợi ở hàng chờ (workQueue). Hàng chờ đầy và đã gọi hết người thì phải từ chối khách (handler).
+
+```java
+ThreadPoolExecutor pool = new ThreadPoolExecutor(
+    4, 8,                                   // 4 người cố định, tối đa 8
+    60, TimeUnit.SECONDS,                   // người tạm nghỉ sau 60 giây rảnh
+    new ArrayBlockingQueue<>(100),          // hàng chờ tối đa 100 khách
+    new ThreadPoolExecutor.CallerRunsPolicy()); // hết chỗ thì người gọi tự làm
+```
+
+**Nó chạy ra sao:**
+1. Có việc mới: còn dưới 4 người thì thuê thêm.
+2. Đủ 4 người rồi: xếp việc vào hàng chờ.
+3. Hàng chờ đầy: thuê thêm người, đến tối đa 8.
+4. Vẫn đầy: áp dụng cách từ chối.
+
+**Ưu điểm:** kiểm soát được số luồng; tái dùng nhân viên nên khỏi thuê lại liên tục.
+
+**Nhược điểm:** cài đặt sai dễ gây sự cố. `newFixedThreadPool` có hàng chờ không giới hạn, có thể tràn bộ nhớ. `newCachedThreadPool` có thể thuê vô số người.
+
+**Nên dùng khi nào:** tự tạo ThreadPoolExecutor với hàng chờ có giới hạn, đặt tên cho luồng và chọn cách từ chối rõ ràng.
+
+**English**
+
+**What it is:** ThreadPoolExecutor is a team of workers (threads) with a waiting line of jobs.
+
+**Everyday example:** a coffee shop.
+- A fixed number of staff (corePoolSize).
+- When it gets busy, you can call in temporary staff (maximumPoolSize).
+- Customers wait in line (workQueue). If the line is full and all staff are busy, you turn customers away (the handler).
+
+```java
+ThreadPoolExecutor pool = new ThreadPoolExecutor(
+    4, 8,                                       // 4 fixed staff, at most 8
+    60, TimeUnit.SECONDS,                       // temporary staff leave after 60 idle seconds
+    new ArrayBlockingQueue<>(100),              // waiting line of at most 100
+    new ThreadPoolExecutor.CallerRunsPolicy()); // when full, the caller does the work
+```
+
+**How it runs:**
+1. A new job arrives: if fewer than 4 workers exist, hire one.
+2. Four workers already: put the job in the line.
+3. Line full: hire more, up to 8.
+4. Still full: use the rejection rule.
+
+**Pros:** controls how many threads run; reuses workers instead of hiring again and again.
+
+**Cons:** wrong settings can cause real trouble. `newFixedThreadPool` has an unlimited line that can use up memory. `newCachedThreadPool` can hire unlimited workers.
+
+**When to use:** build your own ThreadPoolExecutor with a limited line, named threads and a clear rule for when it is full.
 
 **Q16. What are virtual threads and when would you use them?**
 
-"They're lightweight threads scheduled by the JVM onto a small set of carrier threads. When a virtual thread blocks on I/O it unmounts, so the carrier is free. That makes thread-per-request code scale to many thousands of concurrent blocking calls. They don't help CPU-bound work, they shouldn't be pooled, and concurrency to a limited resource should be capped with a semaphore. Before JDK 24, blocking inside `synchronized` pinned the carrier thread."
+
+**Tiếng Việt**
+
+**Nó là gì?** Virtual thread (từ Java 21) là luồng nhẹ: có thể có hàng triệu cái, JVM chia chúng lên vài luồng thật.
+
+**Ví dụ đời thường:** một đầu bếp (luồng thật) có thể nấu nhiều món. Khi món đang chờ lò (I/O), bếp chuyển sang món khác. Khi lò xong, quay lại tiếp tục. Thay vì thuê một đầu bếp riêng cho mỗi món, một người làm được rất nhiều việc.
+
+```java
+try (var exec = Executors.newVirtualThreadPerTaskExecutor()) {
+    for (int i = 0; i < 10_000; i++) {
+        exec.submit(() -> goiApi());   // mỗi việc có một virtual thread riêng, rất rẻ
+    }
+}
+```
+
+**Thành phần:** virtual thread (việc), carrier thread (luồng thật chạy việc), và bộ lập lịch của JVM.
+
+**Nó chạy ra sao:** khi virtual thread chờ I/O (gọi mạng, đọc DB), JVM tạm gỡ nó khỏi carrier để carrier làm việc khác. Khi I/O xong, JVM gắn lại. Code vẫn viết kiểu tuần tự, dễ đọc.
+
+**Ưu điểm:** nhiều việc chờ I/O chạy cùng lúc mà không tốn nhiều bộ nhớ. Code đơn giản.
+
+**Nhược điểm:** không giúp gì với việc tính toán nặng bằng CPU. Đôi khi `synchronized` khiến việc bị "dính" vào carrier (pinning), làm chậm.
+
+**Nên dùng khi nào:** service gọi nhiều API hoặc DB cho mỗi request. Không dùng cho tính toán nặng. Không nên gom virtual thread vào pool, cứ tạo mới cho mỗi việc.
+
+**English**
+
+**What it is:** a virtual thread (Java 21) is a light thread: you can have millions, and the JVM maps them onto a few real threads.
+
+**Everyday example:** one cook can handle many dishes. While one dish waits for the oven (I/O), the cook switches to another. When the oven is done, the cook returns. Instead of hiring one cook per dish, one person handles a lot.
+
+```java
+try (var exec = Executors.newVirtualThreadPerTaskExecutor()) {
+    for (int i = 0; i < 10_000; i++) {
+        exec.submit(() -> callApi());   // each task gets a cheap virtual thread
+    }
+}
+```
+
+**Components:** virtual threads (the tasks), carrier threads (the real threads that run them), and the JVM scheduler.
+
+**How it runs:** when a virtual thread waits for I/O (a network call, a DB read), the JVM takes it off its carrier so the carrier can run another. When the I/O finishes, the JVM puts it back on a carrier. The code still reads top to bottom, like normal code.
+
+**Pros:** many I/O waits can run at the same time without much memory. Code stays simple.
+
+**Cons:** no help for heavy CPU calculation. Sometimes `synchronized` pins a virtual thread to its carrier, which slows things down.
+
+**When to use:** services that make many API or DB calls per request. Not for heavy calculation. Do not pool virtual threads; create one per task.
 
 **Q17. What is a deadlock and how do you prevent and diagnose it?**
 
-"Two or more threads each hold a lock the other needs. I prevent it by acquiring locks in a fixed global order, keeping critical sections small, using `tryLock` with a timeout, and preferring concurrent collections or message passing. To diagnose I take a thread dump with `jstack` or `jcmd Thread.print`, which reports the deadlock cycle."
+
+**Tiếng Việt**
+
+**Nó là gì?** Deadlock là bế tắc: A chờ B nhường đồ, B chờ A nhường đồ, và không ai nhường, nên cả hai đứng mãi.
+
+**Ví dụ đời thường:** hai đứa trẻ cùng giữ một quả bóng và một cái xô. Bé A cầm bóng, chờ bé B đưa xô. Bé B cầm xô, chờ bé A đưa bóng. Cả hai đứng im mãi.
+
+```java
+// Luồng 1
+synchronized (khoa1) {
+    synchronized (khoa2) { ... }   // giữ khoa1, chờ khoa2
+}
+// Luồng 2
+synchronized (khoa2) {
+    synchronized (khoa1) { ... }   // giữ khoa2, chờ khoa1 => bế tắc
+}
+```
+
+**Thành phần:** bốn điều kiện phải cùng xảy ra (không ai cướp đồ của ai, mỗi người giữ đồ và chờ, chờ thành vòng tròn, và đồ chỉ dùng được một người). Và công cụ tìm như `jstack`.
+
+**Nó chạy ra sao:** mỗi luồng giữ một khóa và chờ khóa mà luồng kia đang giữ. Không luồng nào có thể tiến lên.
+
+**Ưu điểm:** khi có deadlock, lỗi rõ ràng, `jstack` chỉ ra được ai đang chờ ai.
+
+**Nhược điểm:** khó tái hiện vì phụ thuộc may rủi về thời điểm. Có thể chỉ xảy ra khi tải lớn.
+
+**Nên dùng khi nào:** phòng từ đầu: luôn lấy khóa theo cùng một thứ tự, dùng `tryLock` có thời gian chờ, và tránh khóa lồng nhau. Khi service bị treo, chạy `jstack` để tìm.
+
+**English**
+
+**What it is:** a deadlock is a standoff: A waits for B to give up an item, B waits for A to give up an item, and neither moves, so both wait forever.
+
+**Everyday example:** two children each hold one thing. Child A holds a ball and waits for child B's bucket. Child B holds the bucket and waits for child A's ball. Neither gives in, so both stand still forever.
+
+```java
+// Thread 1
+synchronized (lock1) {
+    synchronized (lock2) { ... }   // holds lock1, waits for lock2
+}
+// Thread 2
+synchronized (lock2) {
+    synchronized (lock1) { ... }   // holds lock2, waits for lock1 => deadlock
+}
+```
+
+**Components:** four conditions that must all hold (items cannot be taken by force, each holder keeps what they have while waiting, the waits form a circle, and each item is used by one holder at a time). Plus tools like `jstack` that find it.
+
+**How it runs:** each thread holds one lock and waits for a lock the other is holding. No thread can move forward.
+
+**Pros:** once found, the problem is clear; `jstack` shows who is waiting for whom.
+
+**Cons:** hard to reproduce because it depends on timing. It may only appear under heavy load.
+
+**When to use:** prevent it from the start: always take locks in the same order, use `tryLock` with a timeout, and avoid nested locks. When a service freezes, run `jstack` to find it.
 
 **Q18. How do you run several remote calls in parallel and combine the results?**
 
-"With `CompletableFuture.supplyAsync` on a dedicated executor, then `thenCombine` or `allOf`, with `orTimeout` and `exceptionally` for failures. I never use the common pool for blocking calls. On Java 21, starting one virtual thread per call is simpler and reads like sequential code."
 
+**Tiếng Việt**
+
+**Nó là gì?** Gọi nhiều dịch vụ từ xa cùng lúc, rồi gom kết quả. Thời gian tổng gần bằng lời gọi chậm nhất, không phải cộng cả hết.
+
+**Ví dụ đời thường:** bạn cần thông tin từ ba nơi: thời tiết, giá vàng, tỷ giá. Thay vì hỏi lần lượt (mất 3 phút), bạn nhờ ba người cùng đi hỏi, mỗi người mất 1 phút, và cả ba xong trong khoảng 1 phút.
+
+```java
+CompletableFuture<String> tt = CompletableFuture.supplyAsync(() -> goiThoiTiet());
+CompletableFuture<String> gv = CompletableFuture.supplyAsync(() -> goiGiaVang());
+CompletableFuture<String> tg = CompletableFuture.supplyAsync(() -> goiTyGia());
+CompletableFuture.allOf(tt, gv, tg).join();   // đợi cả ba xong
+System.out.println(tt.join() + gv.join() + tg.join());
+```
+
+**Thành phần:**
+- `CompletableFuture`: một "phiếu hẹn" cho kết quả sẽ có sau.
+- `supplyAsync`: bắt đầu một việc trên luồng khác.
+- `allOf`: đợi tất cả xong.
+- Giới hạn thời gian (`orTimeout`) và xử lý lỗi (`exceptionally`).
+
+**Nó chạy ra sao:** mỗi lời gọi chạy trên một luồng riêng. `allOf` đợi hết. Nếu một lời gọi lỗi hoặc quá hạn thì chạy đường dự phòng đã đặt sẵn.
+
+**Ưu điểm:** nhanh hơn gọi lần lượt; code vẫn khá đơn giản.
+
+**Nhược điểm:** lỗi khó theo dõi; nếu không giới hạn thời gian thì có thể đợi mãi; dễ làm nghẽn luồng dùng chung.
+
+**Nên dùng khi nào:** các lời gọi độc lập với nhau. Không dùng khi lời gọi sau cần kết quả của lời gọi trước.
+
+**English**
+
+**What it is:** calling several remote services at the same time and combining the answers. The total time is close to the slowest call, not the sum of all calls.
+
+**Everyday example:** you need information from three places: weather, gold price, exchange rate. Instead of asking one after another (3 minutes), you send three people at once; each takes 1 minute, and all three are back in about 1 minute.
+
+```java
+CompletableFuture<String> w = CompletableFuture.supplyAsync(() -> callWeather());
+CompletableFuture<String> g = CompletableFuture.supplyAsync(() -> callGold());
+CompletableFuture<String> x = CompletableFuture.supplyAsync(() -> callRate());
+CompletableFuture.allOf(w, g, x).join();   // wait for all three
+System.out.println(w.join() + g.join() + x.join());
+```
+
+**Components:**
+- `CompletableFuture`: a "receipt" for a result that will arrive later.
+- `supplyAsync`: starts a job on another thread.
+- `allOf`: waits until all jobs finish.
+- A time limit (`orTimeout`) and error handling (`exceptionally`).
+
+**How it runs:** each call runs on its own thread. `allOf` waits for all of them. If one call fails or runs too long, the fallback you set up runs instead.
+
+**Pros:** faster than calling in order; the code stays fairly simple.
+
+**Cons:** errors are harder to trace; without a time limit it can wait forever; it can clog a shared thread pool.
+
+**When to use:** calls that do not depend on each other. Not when the second call needs the first call's answer.
 ## Technical: Spring, database, JPA
 
 Người hỏi muốn thấy bạn hiểu Spring hoạt động bên trong, không chỉ dùng annotation; phần database xoay quanh index, transaction và các bẫy của Hibernate.
