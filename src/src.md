@@ -1116,84 +1116,1156 @@ Người hỏi muốn thấy bạn hiểu Spring hoạt động bên trong, khô
 
 **Q1. What are IoC and dependency injection? Which injection type do you prefer?**
 
-"Inversion of control means the container creates objects and wires their dependencies instead of the objects doing it themselves. I prefer constructor injection: dependencies are explicit and can be `final`, the object is never half-initialized, circular dependencies fail at startup, and unit tests need no Spring context."
+
+**Tiếng Việt**
+
+**Nó là gì?** IoC (Inversion of Control) là việc bạn không tự tạo object phụ thuộc nữa; khung làm việc đó. DI (Dependency Injection) là cách khung đưa object phụ thuộc vào cho bạn.
+
+**Ví dụ đời thường:** bạn mở quán cà phê. Thay vì tự đi mua cà phê, máy pha, ly từng thứ, bạn đặt hàng với nhà cung cấp, họ giao đúng đồ đến cửa quầy.
+
+```java
+@Service
+public class OrderService {
+    private final PaymentClient payment;     // Spring đưa vào, không tự new
+    public OrderService(PaymentClient payment) { this.payment = payment; }
+}
+```
+
+**Thành phần:**
+- Container (ApplicationContext) quản lý toàn bộ bean.
+- Bean là object do container tạo và quản lý, đánh dấu bằng `@Component`, `@Service`, `@Repository`, `@Bean`.
+- Ba cách tiêm: constructor, setter, field (`@Autowired` lên trường).
+
+**Nó chạy ra sao:** lúc khởi động, container quét package, tạo các bean, vẽ đồ thị phụ thuộc, rồi tiêm từng bean vào chỗ cần. Nếu hai bean phụ thuộc vòng tròn, container báo lỗi.
+
+**Ưu điểm:** code tách rời, dễ viết test bằng object giả, dễ thay đổi cài đặt.
+
+**Nhược điểm:** nhiều phép màu, khó đọc khi chưa quen; khởi động chậm hơn; tiêm qua field làm test khó.
+
+**Nên dùng khi nào:** luôn ưu tiên constructor injection với trường `final`. Đây là cách Spring khuyên và cũng giúp phát hiện thiếu phụ thuộc ngay lúc biên dịch.
+
+**English**
+
+**What it is:** IoC means you stop creating your dependencies yourself; the framework does it. DI is the way the framework hands those dependencies to your object.
+
+**Everyday example:** you open a coffee shop. Instead of buying beans and cups yourself, you place an order with suppliers, and they deliver exactly what you need to the counter.
+
+```java
+@Service
+public class OrderService {
+    private final PaymentClient payment;     // Spring supplies it, you do not call new
+    public OrderService(PaymentClient payment) { this.payment = payment; }
+}
+```
+
+**Components:**
+- The container (ApplicationContext) manages all beans.
+- A bean is an object the container creates and owns, marked with `@Component`, `@Service`, `@Repository` or `@Bean`.
+- Three injection styles: constructor, setter, and field (`@Autowired` on a field).
+
+**How it runs:** at startup the container scans packages, creates beans, builds the dependency graph and injects each bean where it is needed. If two beans depend on each other in a loop, startup fails with an error.
+
+**Pros:** loosely coupled code, easy to test with fake objects, easy to swap implementations.
+
+**Cons:** much is hidden "magic" that is hard to follow at first; slower startup; field injection makes tests harder.
+
+**When to use:** always prefer constructor injection with `final` fields. Spring recommends it, and missing dependencies show up at compile time.
 
 **Q2. Describe the bean lifecycle and scopes.**
 
-"Spring reads bean definitions, instantiates the bean, injects dependencies, calls aware callbacks, runs `BeanPostProcessor`s before initialization, then `@PostConstruct` or `afterPropertiesSet`, then post-processors after initialization, which is where AOP proxies are created. On shutdown it calls `@PreDestroy`. Scopes are singleton by default, prototype, and the web scopes request and session. Injecting a prototype into a singleton gives one instance unless I use `ObjectProvider` or a scoped proxy."
+
+**Tiếng Việt**
+
+**Nó là gì?** Vòng đời bean là các bước container làm với một bean từ lúc tạo tới lúc hủy. Scope quyết định có bao nhiêu bản sao của bean tồn tại.
+
+**Ví dụ đời thường:** một nhân viên được tuyển vào công ty. Có thủ tục nhận việc (khởi tạo), phát thẻ và máy tính (gắn phụ thuộc), chạy việc (sử dụng), rồi làm thủ tục nghỉ việc (hủy).
+
+```java
+@Component
+public class Cache {
+    @PostConstruct public void init()  { /* mở kết nối, nạp dữ liệu */ }
+    @PreDestroy  public void close()   { /* đóng kết nối */ }
+}
+```
+
+**Thành phần:**
+- Các bước: tạo object, tiêm phụ thuộc, gọi `@PostConstruct`, bean sẵn sàng, rồi `@PreDestroy` khi tắt.
+- Scope: `singleton` (mặc định, một bản cho cả app), `prototype` (mỗi lần lấy là một bản mới), `request` và `session` (dùng trong web).
+
+**Nó chạy ra sao:** singleton được tạo khi khởi động và giữ suốt đời app. Prototype do container tạo mỗi lần được yêu cầu, và container không gọi hủy cho nó, nên bạn phải tự dọn.
+
+**Ưu điểm:** kiểm soát được việc khởi tạo tài nguyên và dọn dẹp khi tắt.
+
+**Nhược điểm:** singleton có trạng thái thay đổi sẽ gây lỗi khi nhiều luồng dùng chung; prototype dễ rò rỉ nếu quên dọn.
+
+**Nên dùng khi nào:** giữ singleton không trạng thái cho service. Dùng `@PostConstruct` và `@PreDestroy` để mở và đóng tài nguyên.
+
+**English**
+
+**What it is:** the bean lifecycle is the sequence of steps the container runs from creating a bean to destroying it. The scope decides how many instances exist.
+
+**Everyday example:** a new employee joins a company. There is onboarding (creation), a badge and laptop (dependencies), the work itself (use), and the exit process (destruction).
+
+```java
+@Component
+public class Cache {
+    @PostConstruct public void init()  { /* open connections, load data */ }
+    @PreDestroy  public void close()   { /* close connections */ }
+}
+```
+
+**Components:**
+- Steps: create the object, inject dependencies, call `@PostConstruct`, the bean is ready, then `@PreDestroy` on shutdown.
+- Scopes: `singleton` (the default, one instance for the whole app), `prototype` (a new instance each time it is requested), and `request` and `session` (web only).
+
+**How it runs:** singletons are created at startup and live for the whole application. The container creates a prototype each time it is requested, and it does not call destroy on it, so you must clean up yourself.
+
+**Pros:** you control how resources are opened and closed.
+
+**Cons:** a singleton with mutable state breaks when several threads share it; prototypes leak resources if you forget to clean them.
+
+**When to use:** keep services as stateless singletons. Use `@PostConstruct` and `@PreDestroy` to open and close resources.
 
 **Q3. How does @Transactional work, and when does it silently not work?**
 
-"Spring wraps the bean in a proxy that opens a transaction before the method and commits or rolls back after it. It fails in three common cases: self-invocation, because a call from another method of the same class bypasses the proxy; non-public methods with the default proxy mode; and checked exceptions, which don't trigger rollback unless I set `rollbackFor`. Catching the exception inside the method also prevents rollback."
+
+**Tiếng Việt**
+
+**Nó là gì?** `@Transactional` bọc một method trong một giao dịch database. Method chạy xong thì commit; có lỗi thì rollback.
+
+**Ví dụ đời thường:** chuyển tiền từ ví A sang ví B. Trừ tiền A và cộng tiền B phải cùng thành công; nếu một bước lỗi thì hoàn tác cả hai.
+
+```java
+@Service
+public class TransferService {
+    @Transactional
+    public void transfer(long from, long to, long amount) {
+        accountRepo.debit(from, amount);
+        accountRepo.credit(to, amount);   // lỗi ở đây thì cả hai bước được hoàn tác
+    }
+}
+```
+
+**Thành phần:**
+- Proxy: Spring bọc bean trong một đối tượng trung gian.
+- TransactionManager: mở, commit và rollback giao dịch.
+- Quy tắc rollback: mặc định chỉ với `RuntimeException` và `Error`, không với checked exception.
+
+**Nó chạy ra sao:** khi gọi method từ bên ngoài, proxy mở giao dịch, gọi method thật, rồi commit hoặc rollback. Vì vậy mọi thứ đi qua proxy mới có tác dụng.
+
+**Khi nào nó im lặng không chạy?**
+- Gọi method trong cùng class (self-invocation): không đi qua proxy.
+- Method không public, hoặc là `private`, `final`.
+- Bean không do Spring quản lý (tự `new`).
+- Ném checked exception mà không có `rollbackFor`.
+- Bắt exception bên trong method và không ném lại.
+
+**Ưu điểm:** code nghiệp vụ gọn, không phải tự viết begin, commit, rollback.
+
+**Nhược điểm:** rất dễ tưởng là có giao dịch trong khi không có; khó debug vì không có lỗi nào báo.
+
+**Nên dùng khi nào:** đặt ở tầng service, public method. Với checked exception thì ghi rõ `rollbackFor = Exception.class`.
+
+**English**
+
+**What it is:** `@Transactional` wraps a method in a database transaction. The method commits if it finishes, and rolls back if it fails.
+
+**Everyday example:** transferring money from wallet A to wallet B. Debiting A and crediting B must both succeed; if one fails, undo both.
+
+```java
+@Service
+public class TransferService {
+    @Transactional
+    public void transfer(long from, long to, long amount) {
+        accountRepo.debit(from, amount);
+        accountRepo.credit(to, amount);   // if this fails, both steps roll back
+    }
+}
+```
+
+**Components:**
+- A proxy: Spring wraps the bean in an intermediary object.
+- A TransactionManager: opens, commits and rolls back transactions.
+- The rollback rule: by default only on `RuntimeException` and `Error`, not on checked exceptions.
+
+**How it runs:** when a caller invokes the method, the proxy opens a transaction, calls the real method, then commits or rolls back. Only calls that go through the proxy get this behaviour.
+
+**When it silently does nothing:**
+- Self-invocation: a method calls another method in the same class, bypassing the proxy.
+- The method is not public, or is `private` or `final`.
+- The class was created with `new` and is not a Spring bean.
+- A checked exception is thrown without `rollbackFor`.
+- An exception is caught inside the method and not rethrown.
+
+**Pros:** business code stays short; no manual begin, commit or rollback.
+
+**Cons:** easy to believe a transaction exists when it does not; no error is raised, so it is hard to debug.
+
+**When to use:** on service-layer public methods. For checked exceptions, set `rollbackFor = Exception.class` explicitly.
 
 **Q4. Explain propagation and isolation.**
 
-"Propagation defines how a method joins transactions: `REQUIRED` joins or creates one, `REQUIRES_NEW` suspends the current one and starts an independent one, for example for audit logs, and `NESTED` uses a savepoint. Isolation controls what concurrent transactions see: read committed prevents dirty reads, repeatable read also prevents non-repeatable reads, serializable prevents phantoms. MySQL InnoDB defaults to repeatable read; PostgreSQL defaults to read committed."
+
+**Tiếng Việt**
+
+**Nó là gì?** Propagation quyết định một method có tham gia giao dịch đang chạy hay mở giao dịch mới. Isolation quyết định các giao dịch cùng lúc nhìn thấy dữ liệu của nhau tới mức nào.
+
+**Ví dụ đời thường:**
+- Propagation: bạn đang làm việc trong một phiên họp. `REQUIRED` là tham gia luôn phiên họp đó. `REQUIRES_NEW` là bỏ phiên họp hiện tại và mở một phiên mới, độc lập.
+- Isolation: hai người cùng sửa một tờ giấy. Có người cho thấy bản nháp của người kia, có người chỉ thấy bản đã chốt.
+
+```java
+@Transactional(propagation = Propagation.REQUIRES_NEW)
+public void writeAuditLog(String msg) { ... }  // commit riêng, không bị rollback cùng việc chính
+
+@Transactional(isolation = Isolation.REPEATABLE_READ)
+public Report buildReport() { ... }
+```
+
+**Thành phần:**
+- Propagation phổ biến: `REQUIRED` (mặc định), `REQUIRES_NEW`, `NESTED`, `SUPPORTS`, `MANDATORY`, `NEVER`, `NOT_SUPPORTED`.
+- Isolation: `READ_UNCOMMITTED`, `READ_COMMITTED`, `REPEATABLE_READ`, `SERIALIZABLE`.
+
+**Nó chạy ra sao:** với `REQUIRED`, nếu đã có giao dịch thì dùng chung, không có thì tạo mới. Với `REQUIRES_NEW`, giao dịch cũ bị tạm dừng và giao dịch mới commit hoặc rollback riêng. Isolation do database thực thi; mỗi database có mặc định khác nhau (PostgreSQL thường là `READ_COMMITTED`, MySQL InnoDB là `REPEATABLE_READ`).
+
+**Ưu điểm:** kiểm soát chính xác ranh giới giao dịch và mức độ nhìn thấy dữ liệu.
+
+**Nhược điểm:** `REQUIRES_NEW` tốn thêm kết nối; isolation cao hơn làm giảm đồng thời và có thể gây khóa chờ.
+
+**Nên dùng khi nào:** giữ `REQUIRED` cho đa số. Dùng `REQUIRES_NEW` cho log kiểm toán cần ghi dù việc chính có lỗi. Chỉ nâng isolation khi có bài toán cụ thể như báo cáo cần số liệu nhất quán.
+
+**English**
+
+**What it is:** propagation decides whether a method joins the running transaction or starts a new one. Isolation decides how much one transaction can see of another transaction's uncommitted or changing data.
+
+**Everyday example:**
+- Propagation: you are in a meeting. `REQUIRED` means you join that meeting. `REQUIRES_NEW` means you leave it and open a separate, independent one.
+- Isolation: two people edit one sheet of paper. Some readers see the other person's draft; stricter readers only see the final version.
+
+```java
+@Transactional(propagation = Propagation.REQUIRES_NEW)
+public void writeAuditLog(String msg) { ... }  // commits on its own, survives an outer rollback
+
+@Transactional(isolation = Isolation.REPEATABLE_READ)
+public Report buildReport() { ... }
+```
+
+**Components:**
+- Common propagation values: `REQUIRED` (default), `REQUIRES_NEW`, `NESTED`, `SUPPORTS`, `MANDATORY`, `NEVER`, `NOT_SUPPORTED`.
+- Isolation levels: `READ_UNCOMMITTED`, `READ_COMMITTED`, `REPEATABLE_READ`, `SERIALIZABLE`.
+
+**How it runs:** with `REQUIRED`, an existing transaction is reused, otherwise a new one starts. With `REQUIRES_NEW`, the outer transaction is suspended and the inner one commits or rolls back on its own. The database enforces isolation, and defaults differ (PostgreSQL usually uses `READ_COMMITTED`, MySQL InnoDB uses `REPEATABLE_READ`).
+
+**Pros:** precise control over transaction boundaries and what each one can see.
+
+**Cons:** `REQUIRES_NEW` uses an extra connection; stricter isolation reduces concurrency and can cause lock waits.
+
+**When to use:** keep `REQUIRED` for most methods. Use `REQUIRES_NEW` for audit logs that must be saved even if the main work fails. Raise isolation only for a specific need, such as a report that must be consistent.
 
 **Q5. How does Spring Boot auto-configuration work?**
 
-"`@SpringBootApplication` enables auto-configuration. Boot loads the configuration classes listed in `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports` and applies each only if its conditions match, such as `@ConditionalOnClass`, `@ConditionalOnMissingBean` and `@ConditionalOnProperty`. So if I define my own `DataSource` bean, the default one backs off. I use the `--debug` conditions report to see why something was or wasn't configured."
+
+**Tiếng Việt**
+
+**Nó là gì?** Auto-configuration là cơ chế Spring Boot tự cấu hình bean dựa trên những thứ có trong classpath và trong file cấu hình, để bạn không phải viết tay phần lớn cấu hình.
+
+**Ví dụ đời thường:** bạn mua một chiếc máy giặt có chế độ tự động. Máy thấy có nước và điện thì tự bật chương trình phù hợp. Bạn vẫn có thể tự chỉnh nếu muốn.
+
+```java
+@SpringBootApplication   // = @Configuration + @EnableAutoConfiguration + @ComponentScan
+public class App { public static void main(String[] a) { SpringApplication.run(App.class, a); } }
+```
+
+**Thành phần:**
+- `@EnableAutoConfiguration` nạp danh sách các lớp cấu hình ứng viên.
+- Các điều kiện: `@ConditionalOnClass` (có thư viện không), `@ConditionalOnMissingBean` (bạn đã tự định nghĩa bean chưa), `@ConditionalOnProperty` (có bật trong cấu hình không).
+
+**Nó chạy ra sao:** lúc khởi động, Spring đọc danh sách ứng viên, đánh giá từng điều kiện, rồi đăng ký các bean phù hợp. Nếu bạn đã tự khai báo một bean cùng loại, cấu hình mặc định sẽ lùi lại.
+
+**Ưu điểm:** khởi động nhanh, ít code lặp, mặc định hợp lý.
+
+**Nhược điểm:** khó biết vì sao một bean xuất hiện hay không xuất hiện; có thể bị bất ngờ khi thêm một thư viện mới.
+
+**Nên dùng khi nào:** dùng mặc định trước. Khi cần khác, tự khai báo bean để ghi đè. Muốn xem lý do, dùng `--debug` hoặc endpoint `/actuator/conditions`.
+
+**English**
+
+**What it is:** auto-configuration is how Spring Boot configures beans for you, based on the libraries on the classpath and your properties, so you rarely write that setup by hand.
+
+**Everyday example:** a washing machine with an automatic mode. It sees water and power and picks the right programme. You can still change settings yourself.
+
+```java
+@SpringBootApplication   // = @Configuration + @EnableAutoConfiguration + @ComponentScan
+public class App { public static void main(String[] a) { SpringApplication.run(App.class, a); } }
+```
+
+**Components:**
+- `@EnableAutoConfiguration` loads a list of candidate configuration classes.
+- Conditions: `@ConditionalOnClass` (is the library present), `@ConditionalOnMissingBean` (did you define your own bean), `@ConditionalOnProperty` (is it enabled in configuration).
+
+**How it runs:** at startup Spring reads the candidate list, evaluates each condition, and registers the matching beans. If you already declare a bean of the same type, the default steps back.
+
+**Pros:** fast setup, little repetitive code, sensible defaults.
+
+**Cons:** hard to see why a bean appeared or did not; adding a library can change behaviour unexpectedly.
+
+**When to use:** start with the defaults. Define your own bean to override when needed. To see the reasons, use `--debug` or the `/actuator/conditions` endpoint.
 
 **Q6. How does Spring AOP work, and what are its limits?**
 
-"It's proxy-based: a JDK dynamic proxy for interfaces, or a CGLIB subclass otherwise. Advice runs around calls that go through the proxy. So it only intercepts external calls to public methods of Spring beans, not internal calls, private methods or final classes."
+
+**Tiếng Việt**
+
+**Nó là gì?** AOP (lập trình hướng khía cạnh) là cách tách các việc lặp đi lặp lại, như ghi log, đo thời gian, kiểm tra quyền, ra khỏi code nghiệp vụ. Spring AOP làm việc này bằng proxy.
+
+**Ví dụ đời thường:** một nhà hàng có người gác cổng. Mọi khách vào đều phải qua người gác để ghi tên, không cần từng đầu bếp tự làm việc đó.
+
+```java
+@Aspect @Component
+public class TimingAspect {
+    @Around("execution(* com.app.service..*(..))")
+    public Object time(ProceedingJoinPoint pjp) throws Throwable {
+        long t = System.nanoTime();
+        try { return pjp.proceed(); }
+        finally { log.info("{} {} ms", pjp.getSignature(), (System.nanoTime() - t) / 1_000_000); }
+    }
+}
+```
+
+**Thành phần:**
+- Aspect: lớp chứa logic chung.
+- Pointcut: chọn method nào được áp dụng.
+- Advice: đoạn code chạy (`@Before`, `@After`, `@Around`).
+- Join point: điểm mà advice được gắn vào (ở Spring AOP là lời gọi method).
+
+**Nó chạy ra sao:** Spring tạo proxy (JDK proxy nếu có interface, CGLIB nếu không). Khi có lời gọi qua proxy, advice chạy trước hoặc sau method thật.
+
+**Giới hạn:**
+- Self-invocation: lời gọi nội bộ không qua proxy, advice không chạy.
+- Chỉ áp dụng được cho method public của bean được proxy.
+- Với CGLIB, class và method `final` không proxy được.
+- Không chặn được việc gọi `new` trực tiếp.
+
+**Ưu điểm:** tách việc chung khỏi nghiệp vụ, dễ bật tắt.
+
+**Nhược điểm:** luồng chạy khó đoán vì code không hiện ra trực tiếp; các giới hạn ở trên dễ gây bug âm thầm.
+
+**Nên dùng khi nào:** logging, metric, tracing, kiểm tra quyền ở mức method. Không dùng cho logic nghiệp vụ phức tạp.
+
+**English**
+
+**What it is:** AOP (aspect-oriented programming) moves repeated concerns, such as logging, timing or permission checks, out of business code. Spring AOP does this with proxies.
+
+**Everyday example:** a restaurant with a doorman. Every guest passes the doorman to be logged, so no chef has to do it.
+
+```java
+@Aspect @Component
+public class TimingAspect {
+    @Around("execution(* com.app.service..*(..))")
+    public Object time(ProceedingJoinPoint pjp) throws Throwable {
+        long t = System.nanoTime();
+        try { return pjp.proceed(); }
+        finally { log.info("{} {} ms", pjp.getSignature(), (System.nanoTime() - t) / 1_000_000); }
+    }
+}
+```
+
+**Components:**
+- Aspect: the class that holds the shared logic.
+- Pointcut: selects which methods the advice applies to.
+- Advice: the code that runs (`@Before`, `@After`, `@Around`).
+- Join point: where advice attaches; in Spring AOP it is a method call.
+
+**How it runs:** Spring creates a proxy, a JDK proxy when an interface exists or CGLIB otherwise. When a call goes through the proxy, the advice runs before or after the real method.
+
+**Limits:**
+- Self-invocation: an internal call skips the proxy, so advice does not run.
+- Only public methods of proxied beans are intercepted.
+- With CGLIB, `final` classes and methods cannot be proxied.
+- Code that calls `new` directly is never intercepted.
+
+**Pros:** shared concerns live in one place and can be switched on or off.
+
+**Cons:** the flow is hard to follow because the code is not visible at the call site; the limits above cause silent bugs.
+
+**When to use:** logging, metrics, tracing, method-level permission checks. Not for complex business rules.
 
 **Q7. How does Spring Security process a request? How did authentication work in your last system?**
 
-"A request passes through a filter chain. An authentication filter extracts credentials, such as a JWT from the `Authorization` header, validates them and stores an `Authentication` in the `SecurityContext`. Authorization is then checked by URL rules or method security such as `@PreAuthorize`. At Opswat we used forward auth: the gateway called an auth service that validated the token and added identity headers, so downstream services trusted those headers and didn't re-authenticate. The trade-off is that services must only be reachable through the gateway."
+
+**Tiếng Việt**
+
+**Nó là gì?** Spring Security là một chuỗi filter chạy trước controller. Mỗi filter làm một việc: lấy thông tin đăng nhập, kiểm tra, rồi gắn kết quả vào ngữ cảnh bảo mật.
+
+**Ví dụ đời thường:** một tòa nhà có nhiều cửa kiểm soát liên tiếp. Cửa đầu xem thẻ, cửa sau kiểm tra bạn được vào tầng nào. Chỉ khi qua hết mới tới được phòng làm việc.
+
+```java
+@Bean
+SecurityFilterChain chain(HttpSecurity http) throws Exception {
+    return http.authorizeHttpRequests(a -> a
+            .requestMatchers("/public/**").permitAll()
+            .anyRequest().authenticated())
+        .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()))
+        .build();
+}
+```
+
+**Thành phần:**
+- SecurityFilterChain: danh sách filter theo thứ tự.
+- Filter xác thực: ví dụ đọc Bearer token hoặc username/password.
+- AuthenticationManager và AuthenticationProvider: kiểm tra thông tin.
+- SecurityContextHolder: lưu người dùng hiện tại, gắn theo luồng xử lý.
+
+**Nó chạy ra sao:** request đi qua từng filter. Filter xác thực đọc token, kiểm tra chữ ký hoặc hỏi nơi lưu người dùng, rồi đặt `Authentication` vào SecurityContext. Sau đó filter phân quyền so với luật `authorizeHttpRequests`. Không đạt thì trả 401 (chưa đăng nhập) hoặc 403 (không đủ quyền).
+
+**Ưu điểm:** tập trung, đã được kiểm chứng, dễ thêm cơ chế mới.
+
+**Nhược điểm:** cấu hình phức tạp, thứ tự filter quan trọng và dễ sai; lỗi thường khó hiểu.
+
+**Nên dùng khi nào:** dùng cho mọi API có người dùng. Với hệ thống nhiều service, bạn có thể đặt xác thực ở gateway và để service tin header đã được xác thực. Khi trả lời phỏng vấn, hãy kể đúng cách hệ thống của bạn xác thực: ai kiểm tra token, service nhận thông tin ra sao.
+
+**English**
+
+**What it is:** Spring Security is a chain of filters that runs before your controllers. Each filter does one job: read credentials, check them, then attach the result to the security context.
+
+**Everyday example:** a building with several access gates in a row. The first gate checks the badge, the next checks which floors you may enter. You reach the office only after passing all of them.
+
+```java
+@Bean
+SecurityFilterChain chain(HttpSecurity http) throws Exception {
+    return http.authorizeHttpRequests(a -> a
+            .requestMatchers("/public/**").permitAll()
+            .anyRequest().authenticated())
+        .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()))
+        .build();
+}
+```
+
+**Components:**
+- SecurityFilterChain: the ordered list of filters.
+- Authentication filters: for example, read a Bearer token or username and password.
+- AuthenticationManager and AuthenticationProvider: verify the credentials.
+- SecurityContextHolder: stores the current user, tied to the request thread.
+
+**How it runs:** the request passes through each filter. The authentication filter reads the token, verifies its signature or looks up the user, and puts an `Authentication` into the SecurityContext. Then the authorization step compares the request with the `authorizeHttpRequests` rules. If it fails, the response is 401 (not logged in) or 403 (not allowed).
+
+**Pros:** centralised, well tested, and new mechanisms plug in easily.
+
+**Cons:** configuration is complex, filter order matters, and errors are often confusing.
+
+**When to use:** for any API with users. In a system with many services, authentication can sit at a gateway, and services trust the verified headers it sends. In an interview, describe exactly how your own system authenticates: who verifies the token and how downstream services learn the user.
 
 **Q8. How do you design and version a REST API?**
 
-"Resource-oriented URLs with plural nouns, correct HTTP methods and status codes, pagination and filtering on collections, a consistent error format, and idempotency: `PUT` and `DELETE` are idempotent by definition, and for `POST` I accept an idempotency key. I version in the path, such as `/v1`, make only backward-compatible changes within a version, and document with OpenAPI."
+
+**Tiếng Việt**
+
+**Nó là gì?** Thiết kế REST API là định nghĩa tài nguyên, động từ, mã trạng thái và định dạng lỗi sao cho client dùng được lâu dài. Versioning là cách thay đổi API mà không làm hỏng client cũ.
+
+**Ví dụ đời thường:** một quầy dịch vụ có biểu mẫu chuẩn. Nếu bạn đổi biểu mẫu, người đã quen điền theo mẫu cũ sẽ lỗi. Vì vậy cần giữ biểu mẫu cũ chạy song song một thời gian.
+
+```
+GET    /v1/orders/42          -> 200 OK, lấy một đơn hàng
+POST   /v1/orders             -> 201 Created, tạo đơn mới
+GET    /v1/orders?page=2      -> phân trang
+404 / 422 -> lỗi có cấu trúc (RFC 7807 problem details)
+```
+
+**Thành phần:**
+- Tài nguyên dạng danh từ, động từ là phương thức HTTP.
+- Mã trạng thái rõ nghĩa (200, 201, 400, 401, 403, 404, 409, 422, 500).
+- Versioning: trong đường dẫn (`/v1`), trong header, hoặc media type.
+- Phân trang, lọc, và một định dạng lỗi thống nhất.
+
+**Nó chạy ra sao:** client gọi theo hợp đồng. Thay đổi tương thích ngược (thêm trường tùy chọn) thì giữ nguyên version. Thay đổi phá vỡ (đổi tên trường, bỏ trường) thì tạo version mới và báo trước cho client.
+
+**Ưu điểm:** dễ hiểu, dễ cache, công cụ hỗ trợ tốt.
+
+**Nhược điểm:** nhiều version làm tăng chi phí bảo trì; over-fetching hoặc under-fetching khi client cần dữ liệu khác nhau.
+
+**Nên dùng khi nào:** REST cho API công khai và giao tiếp giữa service khi dữ liệu có dạng tài nguyên rõ ràng. Luôn dùng version từ đầu và thêm trường thay vì đổi trường.
+
+**English**
+
+**What it is:** REST API design defines resources, verbs, status codes and error formats so clients can depend on them for a long time. Versioning changes an API without breaking old clients.
+
+**Everyday example:** a service counter with a standard form. If you change the form, people who learned the old one will make mistakes. So you keep the old form working for a while.
+
+```
+GET    /v1/orders/42          -> 200 OK, get one order
+POST   /v1/orders             -> 201 Created, create an order
+GET    /v1/orders?page=2      -> paging
+404 / 422 -> structured errors (RFC 7807 problem details)
+```
+
+**Components:**
+- Nouns for resources; HTTP methods as the verbs.
+- Clear status codes (200, 201, 400, 401, 403, 404, 409, 422, 500).
+- Versioning in the path (`/v1`), in a header, or in the media type.
+- Paging, filtering, and one consistent error format.
+
+**How it runs:** clients call according to the contract. Backward-compatible changes, such as adding an optional field, keep the same version. Breaking changes, such as renaming or removing a field, create a new version and notify clients.
+
+**Pros:** easy to understand, cacheable, well supported by tools.
+
+**Cons:** many versions raise maintenance cost; clients may receive too much or too little data.
+
+**When to use:** REST for public APIs and for service calls where the data maps naturally to resources. Version from the start, and add fields rather than renaming them.
 
 **Q9. Which design patterns have you actually used? Explain SOLID briefly.**
 
-"Strategy for interchangeable business rules, for example \[tính phí bảo hiểm theo sản phẩm ở DXC\]; Factory to choose an implementation; Builder for complex objects; Template Method and Proxy inside Spring itself; Observer through application events. SOLID: single responsibility, open for extension but closed for modification, subtypes must be substitutable, small specific interfaces, and depend on abstractions rather than concrete classes."
+
+**Tiếng Việt**
+
+**Nó là gì?** Design pattern là cách giải quyết các bài toán thiết kế thường gặp. SOLID là năm nguyên tắc giúp class dễ thay đổi và dễ test.
+
+**Ví dụ đời thường:** một bếp ăn có công thức chuẩn (template), có nhiều cách thanh toán có thể thay nhau (strategy), và có một người chuyên tạo món theo đơn (factory).
+
+**Các pattern hay gặp:**
+- **Strategy:** nhiều cách làm cùng một việc, chọn lúc chạy. Ví dụ nhiều cách tính phí vận chuyển.
+- **Factory:** một chỗ tạo object theo loại.
+- **Builder:** tạo object phức tạp từng bước.
+- **Template method:** khung cố định, bước cụ thể để lớp con điền. `JdbcTemplate` là ví dụ trong Spring.
+- **Observer:** phát sự kiện và để nhiều bên lắng nghe. Spring dùng `ApplicationEvent`.
+
+**SOLID, nói ngắn:**
+- S: một class chỉ có một lý do để thay đổi.
+- O: mở để mở rộng, đóng để sửa đổi.
+- L: lớp con thay được lớp cha mà không làm hỏng chương trình.
+- I: interface nhỏ, đừng ép người dùng phụ thuộc vào thứ họ không cần.
+- D: phụ thuộc vào interface, không phụ thuộc vào class cụ thể.
+
+```java
+interface ShippingFee { int of(Order o); }          // Strategy
+class Express implements ShippingFee { ... }
+class Standard implements ShippingFee { ... }
+class Checkout { Checkout(ShippingFee fee) { ... } } // D: nhận interface qua constructor
+```
+
+**Nó chạy ra sao:** Spring tiêm các bean cùng interface vào một chỗ, chọn cái cần dùng theo qualifier hoặc điều kiện. Vì vậy Strategy và Dependency Inversion gắn chặt với DI.
+
+**Ưu điểm:** code linh hoạt, dễ thay đổi và dễ test.
+
+**Nhược điểm:** dễ over-engineering; thêm interface cho mọi thứ làm code khó đọc.
+
+**Nên dùng khi nào:** chỉ áp dụng pattern khi có nhu cầu thật, ví dụ có ít nhất hai cách làm khác nhau. Khi phỏng vấn, nêu một ví dụ cụ thể bạn đã dùng và lý do.
+
+**English**
+
+**What it is:** design patterns are reusable answers to common design problems. SOLID is five principles that keep classes easy to change and test.
+
+**Everyday example:** a kitchen has a standard recipe (template), interchangeable payment methods (strategy), and a person who prepares dishes to order (factory).
+
+**Patterns you will meet:**
+- **Strategy:** several ways to do the same job, chosen at run time, such as shipping fee rules.
+- **Factory:** one place that creates objects by type.
+- **Builder:** constructs a complex object step by step.
+- **Template method:** a fixed skeleton where subclasses fill in steps. `JdbcTemplate` is a Spring example.
+- **Observer:** publish an event and let many listeners react. Spring uses `ApplicationEvent`.
+
+**SOLID in short:**
+- S: a class has one reason to change.
+- O: open for extension, closed for modification.
+- L: a subclass can replace its parent without breaking the program.
+- I: small interfaces; do not force clients to depend on methods they do not use.
+- D: depend on abstractions, not concrete classes.
+
+```java
+interface ShippingFee { int of(Order o); }          // Strategy
+class Express implements ShippingFee { ... }
+class Standard implements ShippingFee { ... }
+class Checkout { Checkout(ShippingFee fee) { ... } } // D: receives the interface via constructor
+```
+
+**How it runs:** Spring injects beans sharing an interface and selects one by qualifier or condition. That is why Strategy and dependency inversion fit naturally with DI.
+
+**Pros:** flexible, easy to change and to test.
+
+**Cons:** easy to over-engineer; interfaces everywhere make code harder to read.
+
+**When to use:** apply a pattern only when there is a real need, such as two or more genuinely different behaviours. In an interview, give one concrete example from your own work and why you chose it.
 
 **Q10. How do you test a Spring Boot service?**
 
-"Mostly unit tests with JUnit 5 and Mockito, without a Spring context. Slice tests such as `@WebMvcTest` and `@DataJpaTest` for the web and persistence layers. A smaller number of integration tests with `@SpringBootTest` and Testcontainers, so they run against a real database and broker. I test behaviour, not implementation, and I don't chase a coverage number."
 
+**Tiếng Việt**
+
+**Nó là gì?** Kiểm thử một service Spring Boot là viết test ở nhiều tầng: unit test không cần Spring, test từng lớp (slice), và integration test chạy cả hệ thống gần thật.
+
+**Ví dụ đời thường:** kiểm tra một chiếc xe. Kiểm từng bánh xe riêng (unit), kiểm riêng động cơ (slice), rồi lái thử cả xe trên đường (integration).
+
+```java
+// Unit test: không cần Spring
+@Test void tinhPhi() {
+    var fee = new StandardFee();
+    assertEquals(10, fee.of(order));
+}
+
+// Slice test: chỉ nạp tầng web
+@WebMvcTest(OrderController.class)
+class OrderControllerTest { @Autowired MockMvc mvc; @MockBean OrderService svc; }
+
+// Integration test: database thật trong Docker
+@SpringBootTest @Testcontainers
+class OrderFlowIT { @Container static PostgreSQLContainer<?> db = new PostgreSQLContainer<>("postgres:16"); }
+```
+
+**Thành phần:**
+- JUnit 5 và Mockito cho unit test.
+- `@WebMvcTest`, `@DataJpaTest` nạp một phần context.
+- `@SpringBootTest` nạp toàn bộ.
+- Testcontainers chạy database hoặc Kafka thật trong Docker.
+
+**Nó chạy ra sao:** unit test không khởi động Spring nên chạy trong mili giây. Slice test chỉ nạp một phần bean, nhanh hơn integration. Integration test khởi động cả context và kết nối hạ tầng thật.
+
+**Ưu điểm:** phát hiện lỗi ở đúng tầng, test nhanh khi chạy nhiều.
+
+**Nhược điểm:** integration test chậm và có thể không ổn định; mock quá nhiều làm test không còn ý nghĩa.
+
+**Nên dùng khi nào:** unit test cho logic nghiệp vụ; slice test cho controller và repository; một ít integration test cho các luồng chính, dùng Testcontainers thay vì H2 để giống production.
+
+**English**
+
+**What it is:** testing a Spring Boot service means writing tests at several levels: plain unit tests without Spring, slice tests for one layer, and integration tests that run the system close to production.
+
+**Everyday example:** checking a car. Test each wheel alone (unit), test the engine alone (slice), then take the whole car for a drive (integration).
+
+```java
+// Unit test: no Spring needed
+@Test void calculatesFee() {
+    var fee = new StandardFee();
+    assertEquals(10, fee.of(order));
+}
+
+// Slice test: loads only the web layer
+@WebMvcTest(OrderController.class)
+class OrderControllerTest { @Autowired MockMvc mvc; @MockBean OrderService svc; }
+
+// Integration test: a real database in Docker
+@SpringBootTest @Testcontainers
+class OrderFlowIT { @Container static PostgreSQLContainer<?> db = new PostgreSQLContainer<>("postgres:16"); }
+```
+
+**Components:**
+- JUnit 5 and Mockito for unit tests.
+- `@WebMvcTest` and `@DataJpaTest` load part of the context.
+- `@SpringBootTest` loads everything.
+- Testcontainers runs a real database or Kafka in Docker.
+
+**How it runs:** unit tests do not start Spring, so they finish in milliseconds. Slice tests load only some beans, so they are faster than integration tests. Integration tests start the whole context and connect to real infrastructure.
+
+**Pros:** errors are caught at the right layer, and fast tests give quick feedback.
+
+**Cons:** integration tests are slow and can be flaky; too many mocks make tests meaningless.
+
+**When to use:** unit tests for business logic; slice tests for controllers and repositories; a few integration tests for key flows, with Testcontainers rather than H2 so the setup matches production.
 ### Database
 
 **Q11. How do indexes work, and when does an index not get used?**
 
-"Most are B+ trees, which keep keys sorted, so they serve equality, range and prefix lookups in O(log n). A composite index follows the leftmost-prefix rule. An index is skipped when I apply a function or implicit type conversion to the column, use a leading wildcard in `LIKE`, when selectivity is low, or when the leading column isn't in the predicate. Indexes cost write time and storage, so I add them based on real queries."
+
+**Tiếng Việt**
+
+**Nó là gì?** Index là cấu trúc phụ giúp database tìm dòng nhanh hơn, giống mục lục cuối sách. Không phải mọi truy vấn đều dùng được index.
+
+**Ví dụ đời thường:** tìm từ "database" trong một cuốn sách. Không có mục lục thì phải lật từng trang. Có mục lục (sắp xếp theo chữ cái) thì tìm ngay.
+
+```sql
+CREATE INDEX idx_orders_customer ON orders(customer_id);
+SELECT * FROM orders WHERE customer_id = 42;   -- dùng index
+SELECT * FROM orders WHERE LOWER(email) = 'a@b.com';  -- không dùng index thường
+```
+
+**Thành phần:**
+- B-tree là loại phổ biến nhất: cây cân bằng, dữ liệu sắp xếp.
+- Index đơn cột hoặc ghép nhiều cột (thứ tự cột quan trọng).
+- Trang dữ liệu trỏ tới dòng thật.
+
+**Nó chạy ra sao:** optimizer đọc thống kê, rồi chọn giữa quét toàn bảng và đi qua index. Index không được dùng khi: hàm bọc cột (`LOWER(col)`), kiểu dữ liệu không khớp (so chuỗi với số), `LIKE '%abc'` có ký tự đại diện đầu, hoặc optimizer thấy quét bảng rẻ hơn (bảng nhỏ, tỷ lệ khớp lớn).
+
+**Ưu điểm:** đọc nhanh hơn rất nhiều.
+
+**Nhược điểm:** tốn dung lượng; mỗi lần insert, update, delete đều phải cập nhật index, làm ghi chậm hơn.
+
+**Nên dùng khi nào:** cột thường dùng trong WHERE, JOIN, ORDER BY có độ chọn lọc cao. Kiểm tra bằng `EXPLAIN` trước và sau khi tạo index.
+
+**English**
+
+**What it is:** an index is an extra structure that lets the database find rows faster, like a book's index. Not every query can use one.
+
+**Everyday example:** finding the word "database" in a book. Without an index you flip every page; with an alphabetical index you go straight there.
+
+```sql
+CREATE INDEX idx_orders_customer ON orders(customer_id);
+SELECT * FROM orders WHERE customer_id = 42;          -- uses the index
+SELECT * FROM orders WHERE LOWER(email) = 'a@b.com';  -- usually does not use it
+```
+
+**Components:**
+- B-tree is the most common type: a balanced tree with sorted keys.
+- Single-column or composite indexes (column order matters).
+- Leaf entries that point to the actual rows.
+
+**How it runs:** the optimizer reads statistics and chooses between a full table scan and the index. An index is often skipped when a function wraps the column (`LOWER(col)`), when types do not match (comparing text with a number), when `LIKE` starts with a wildcard, or when a scan is cheaper (small table, many matching rows).
+
+**Pros:** reads become much faster.
+
+**Cons:** takes storage; every insert, update and delete must also maintain the index, so writes slow down.
+
+**When to use:** columns used in WHERE, JOIN and ORDER BY that are selective. Check with `EXPLAIN` before and after adding one.
 
 **Q12. What is a covering index? Clustered vs non-clustered?**
 
-"A covering index contains every column the query needs, so the engine doesn't read the table row. In InnoDB the primary key is the clustered index and the rows live in it; secondary indexes store the primary key and need a second lookup unless they cover the query."
+
+**Tiếng Việt**
+
+**Nó là gì?** Covering index là index chứa đủ mọi cột mà truy vấn cần, nên database không phải đọc thêm dữ liệu từ bảng. Clustered index quyết định thứ tự lưu của chính bảng; non-clustered là index riêng trỏ về bảng.
+
+**Ví dụ đời thường:** clustered giống một cuốn từ điển, các từ được xếp theo thứ tự trên trang. Non-clustered giống bảng tra ở cuối sách, ghi từ và số trang.
+
+```sql
+CREATE INDEX idx_cover ON orders(customer_id, status, total);
+SELECT status, total FROM orders WHERE customer_id = 42;  -- đọc xong trong index, không chạm bảng
+```
+
+**Thành phần:**
+- Clustered: dữ liệu bảng được sắp xếp theo khóa chính (InnoDB). Mỗi bảng chỉ có một.
+- Non-clustered: một cấu trúc riêng chứa cột index và con trỏ về dòng (hoặc khóa chính).
+- Covering: index đã có đủ cột trong SELECT và WHERE.
+
+**Nó chạy ra sao:** với non-clustered, database tìm trong index rồi nhảy về bảng để lấy cột còn thiếu (gọi là lookup). Nếu index đã đủ cột, bước nhảy này bỏ đi.
+
+**Ưu điểm:** covering index giảm I/O mạnh; clustered giúp truy vấn theo khoảng khóa chính nhanh.
+
+**Nhược điểm:** index ghép nhiều cột nặng và dễ thừa; khóa chính dài làm mọi non-clustered index to ra (với InnoDB).
+
+**Nên dùng khi nào:** chọn khóa chính ngắn, tăng dần để clustered hiệu quả. Tạo covering index cho truy vấn chạy rất thường xuyên.
+
+**English**
+
+**What it is:** a covering index contains every column a query needs, so the database never reads the table itself. A clustered index decides the physical order of the table; a non-clustered index is a separate structure that points back to the rows.
+
+**Everyday example:** a clustered index is a dictionary whose entries are physically in alphabetical order. A non-clustered index is the lookup table at the back of a book, listing words and page numbers.
+
+```sql
+CREATE INDEX idx_cover ON orders(customer_id, status, total);
+SELECT status, total FROM orders WHERE customer_id = 42;  -- answered from the index alone
+```
+
+**Components:**
+- Clustered: table rows are stored in primary key order (InnoDB). Only one per table.
+- Non-clustered: a separate structure holding indexed columns plus a pointer to the row (or the primary key).
+- Covering: the index already has every column in SELECT and WHERE.
+
+**How it runs:** with a non-clustered index, the database searches the index, then jumps to the table to fetch missing columns, called a lookup. If the index already contains every needed column, the jump is skipped.
+
+**Pros:** a covering index cuts I/O sharply; a clustered index makes primary-key range queries fast.
+
+**Cons:** wide composite indexes take space and may overlap; in InnoDB, a long primary key makes every non-clustered index larger.
+
+**When to use:** pick a short, increasing primary key so the clustered index stays efficient. Build a covering index for frequent, important queries.
 
 **Q13. A query is slow in production. What do you do?**
 
-"I find it in the slow query log or APM, run `EXPLAIN ANALYZE`, and look for full scans, wrong join order, filesort or temporary tables. Then I fix the cause: add or adjust an index, rewrite the query, fetch fewer columns, or paginate with keyset pagination instead of a large `OFFSET`. I verify with the plan and with production-like data volume. At \[công ty\] I reduced \[query\] from \[X\] to \[Y\]."
+
+**Tiếng Việt**
+
+**Nó là gì?** Đây là quy trình chẩn đoán một truy vấn chậm trên production: đo trước, xác định nguyên nhân, sửa, rồi đo lại.
+
+**Ví dụ đời thường:** xe chạy chậm. Không thay bộ phận ngay mà gắn máy đo, xem đồng hồ, tìm đúng chỗ tắc, rồi mới sửa.
+
+```sql
+EXPLAIN ANALYZE
+SELECT o.* FROM orders o JOIN customers c ON c.id = o.customer_id
+WHERE o.created_at > now() - interval '7 days';
+```
+
+**Thành phần:**
+- Slow query log hoặc APM để tìm truy vấn chậm nhất.
+- `EXPLAIN` / `EXPLAIN ANALYZE` để xem kế hoạch chạy và số dòng thật.
+- Thống kê bảng, index hiện có, số kết nối đang chờ khóa.
+
+**Nó chạy ra sao:** các bước làm chắc chắn: (1) tìm truy vấn tốn tài nguyên nhất. (2) Xem kế hoạch: có quét toàn bảng không, số dòng ước lượng có khớp thực tế không. (3) Kiểm tra index và các hàm bọc cột. (4) Xem khóa và giao dịch dài. (5) Sửa: thêm index, viết lại truy vấn, phân trang, hoặc cache. (6) Đo lại trên dữ liệu gần thật.
+
+**Ưu điểm:** cách làm có hệ thống, sửa đúng nguyên nhân.
+
+**Nhược điểm:** cần quyền truy cập và công cụ; `EXPLAIN ANALYZE` tự chạy truy vấn, nên cẩn thận với lệnh ghi.
+
+**Nên dùng khi nào:** khi có cảnh báo latency hoặc khi một endpoint chậm đột ngột. Trong phỏng vấn, kể quy trình này theo thứ tự, và nói rõ bạn đo gì trước khi sửa.
+
+**English**
+
+**What it is:** a repeatable process for diagnosing a slow query in production: measure first, find the cause, fix it, then measure again.
+
+**Everyday example:** a car runs slowly. You do not replace parts first; you plug in a diagnostic reader, look at the data, find the real bottleneck, then repair it.
+
+```sql
+EXPLAIN ANALYZE
+SELECT o.* FROM orders o JOIN customers c ON c.id = o.customer_id
+WHERE o.created_at > now() - interval '7 days';
+```
+
+**Components:**
+- The slow query log or an APM tool to find the worst queries.
+- `EXPLAIN` / `EXPLAIN ANALYZE` to see the plan and actual row counts.
+- Table statistics, existing indexes, and sessions waiting on locks.
+
+**How it runs:** (1) Find the most expensive query. (2) Read the plan: is there a full scan, and do estimated row counts match reality? (3) Check indexes and functions wrapped around columns. (4) Look for long transactions and lock waits. (5) Fix it: add an index, rewrite the query, paginate, or cache. (6) Measure again on realistic data.
+
+**Pros:** a systematic method that fixes the real cause.
+
+**Cons:** needs access and tools; `EXPLAIN ANALYZE` actually runs the query, so be careful with writes.
+
+**When to use:** when a latency alert fires or an endpoint suddenly slows down. In an interview, walk through the steps in order and say what you measure before changing anything.
 
 **Q14. Optimistic vs pessimistic locking?**
 
-"Optimistic locking uses a version column: the update succeeds only if the version is unchanged, otherwise I retry or report a conflict. It suits low contention. Pessimistic locking uses `SELECT ... FOR UPDATE` to block others; it suits high contention on the same rows, such as balance updates, but needs short transactions and consistent lock order to avoid deadlocks."
+
+**Tiếng Việt**
+
+**Nó là gì?** Đây là hai cách kiểm soát tranh chấp khi nhiều giao dịch cùng sửa một dòng. Optimistic: không khóa trước, khi lưu thì kiểm tra xem có ai sửa không. Pessimistic: khóa dòng ngay từ đầu.
+
+**Ví dụ đời thường:**
+- Optimistic: hai người cùng sửa một bản tài liệu. Khi lưu, hệ thống kiểm tra số phiên bản; nếu đã đổi thì báo "có người sửa trước rồi, tải lại".
+- Pessimistic: chỉ một người được mở tài liệu để sửa, người khác phải chờ.
+
+```java
+@Version private Long version;           // optimistic: JPA tự kiểm tra khi update
+
+@Lock(LockModeType.PESSIMISTIC_WRITE)     // pessimistic: SELECT ... FOR UPDATE
+Optional<Account> findForUpdateById(Long id);
+```
+
+**Thành phần:**
+- Optimistic: cột version hoặc timestamp; khi update có điều kiện `WHERE version = ?`.
+- Pessimistic: khóa hàng (`SELECT ... FOR UPDATE`) và khóa có thời gian chờ.
+
+**Nó chạy ra sao:** với optimistic, nếu số dòng cập nhật bằng 0 thì ném `OptimisticLockException`, và bạn thử lại. Với pessimistic, giao dịch thứ hai chờ tới khi giao dịch đầu commit hoặc rollback.
+
+**Ưu điểm:** optimistic không chặn ai, tốt khi tranh chấp thấp. Pessimistic đảm bảo không xung đột khi tranh chấp cao.
+
+**Nhược điểm:** optimistic phải xử lý retry; tranh chấp cao thì retry nhiều. Pessimistic có thể gây chờ, deadlock và giảm thông lượng.
+
+**Nên dùng khi nào:** mặc định optimistic cho form sửa thông thường. Dùng pessimistic cho bài toán tồn kho, số dư tài khoản khi tranh chấp lớn và thao tác không được phép thất bại.
+
+**English**
+
+**What it is:** two ways to handle conflicts when several transactions change the same row. Optimistic: do not lock up front; when saving, check whether someone else changed it. Pessimistic: lock the row from the start.
+
+**Everyday example:**
+- Optimistic: two people edit one document. On save the system compares version numbers; if they differ, it says "someone changed it, reload".
+- Pessimistic: only one person may open the document to edit; others wait.
+
+```java
+@Version private Long version;           // optimistic: JPA checks it on update
+
+@Lock(LockModeType.PESSIMISTIC_WRITE)     // pessimistic: SELECT ... FOR UPDATE
+Optional<Account> findForUpdateById(Long id);
+```
+
+**Components:**
+- Optimistic: a version or timestamp column; updates use `WHERE version = ?`.
+- Pessimistic: a row lock (`SELECT ... FOR UPDATE`), usually with a timeout.
+
+**How it runs:** with optimistic locking, if zero rows are updated, JPA throws `OptimisticLockException` and you retry. With pessimistic locking, the second transaction waits until the first commits or rolls back.
+
+**Pros:** optimistic never blocks anyone and suits low contention. Pessimistic prevents conflicts when contention is high.
+
+**Cons:** optimistic needs retry logic, and high contention means many retries. Pessimistic can cause waits, deadlocks and lower throughput.
+
+**When to use:** optimistic by default for ordinary edit forms. Pessimistic for inventory or account balances under heavy contention, where a conflict must not be silently retried.
 
 **Q15. What is ACID? When would you choose NoSQL?**
 
-"Atomicity, consistency, isolation, durability. I default to a relational database for transactional data with relationships. I'd choose a document or key-value store for flexible schemas, very high write volume or simple access by key, and Redis for caching, rate limiting and short-lived data."
 
+**Tiếng Việt**
+
+**Nó là gì?** ACID là bốn đảm bảo của giao dịch database: Atomicity (tất cả hoặc không gì cả), Consistency (luôn đúng luật), Isolation (các giao dịch không nhìn thấy trạng thái dở dang của nhau), Durability (đã commit thì không mất). NoSQL là nhóm database linh hoạt schema và mở rộng ngang, thường đánh đổi một phần ACID.
+
+**Ví dụ đời thường:**
+- Atomicity: chuyển tiền, hoặc cả hai đầu cùng đúng, hoặc không ai nhận được gì.
+- Durability: đã ký biên lai thì không bị mất kể cả khi cúp điện.
+
+**Thành phần:** transaction log (WAL), cơ chế khóa hoặc MVCC để cách ly, và quy tắc ràng buộc (khóa ngoại, unique, check).
+
+**Nó chạy ra sao:** database ghi thay đổi vào log trước rồi mới cập nhật dữ liệu. Nếu lỗi, rollback bằng log. Khi commit, log được ghi xuống đĩa nên không mất khi mất điện.
+
+**Khi nào chọn NoSQL?**
+- Dữ liệu bán cấu trúc, schema thay đổi thường xuyên.
+- Cần mở rộng ngang với khối lượng rất lớn.
+- Mô hình truy cập đơn giản, theo khóa (cache, session, catalog).
+- Chấp nhận nhất quán cuối cùng ở một số chỗ.
+
+**Ưu điểm NoSQL:** mở rộng dễ, linh hoạt. **Nhược điểm:** join và giao dịch nhiều bảng yếu hơn, phải tự xử lý nhất quán.
+
+**Nên dùng khi nào:** giữ quan hệ và ACID cho dữ liệu nghiệp vụ như đơn hàng, thanh toán. Chọn NoSQL khi bài toán thật sự cần, không chọn chỉ vì mốt.
+
+**English**
+
+**What it is:** ACID is the four guarantees of a database transaction: Atomicity (all or nothing), Consistency (rules always hold), Isolation (transactions do not see each other's half-finished state), Durability (committed data survives crashes). NoSQL is a family of databases with flexible schemas and horizontal scaling, often trading away part of ACID.
+
+**Everyday example:**
+- Atomicity: a money transfer either fully happens or does not happen at all.
+- Durability: once a receipt is signed, it is not lost even if the power cuts out.
+
+**Components:** a transaction log (write-ahead log), locking or MVCC for isolation, and constraints (foreign keys, unique, check).
+
+**How it runs:** the database writes the change to the log first, then updates the data. On error it rolls back using the log. On commit the log is flushed to disk, so a power cut does not lose the commit.
+
+**When to choose NoSQL?**
+- Semi-structured data whose schema changes often.
+- Horizontal scaling for very large volumes.
+- Simple access patterns by key, such as caches, sessions and catalogues.
+- Eventual consistency is acceptable in some places.
+
+**NoSQL pros:** easy scaling, flexibility. **Cons:** weaker joins and multi-table transactions, consistency becomes your job.
+
+**When to use:** keep relational ACID for core business data such as orders and payments. Choose NoSQL when the problem truly requires it, not because it is fashionable.
 ### JPA và Hibernate
 
 **Q16. What is the N+1 problem and how do you fix it?**
 
-"Loading N parent entities and then touching a lazy association triggers one extra query per parent. I fix it with `JOIN FETCH` or an `@EntityGraph`, with batch fetching through `@BatchSize`, or with a DTO projection when I only need a few fields. I detect it by logging SQL or asserting query counts in tests."
+
+**Tiếng Việt**
+
+**Nó là gì?** N+1 là lỗi hiệu năng khi lấy N đối tượng cha rồi, với mỗi cha lại chạy thêm một truy vấn để lấy con. Tổng cộng là 1 + N truy vấn thay vì 1 hoặc 2.
+
+**Ví dụ đời thường:** bạn cần danh sách 10 đơn hàng và tên khách của từng đơn. Thay vì hỏi một lần, bạn đi hỏi từng khách riêng, tổng cộng 11 lần.
+
+```java
+List<Order> orders = orderRepo.findAll();      // 1 truy vấn
+for (Order o : orders) {
+    o.getCustomer().getName();                  // mỗi vòng lặp thêm 1 truy vấn: N truy vấn
+}
+```
+
+**Thành phần:**
+- Quan hệ lazy: entity con chưa được tải cho tới khi truy cập.
+- Cách sửa: `JOIN FETCH`, `@EntityGraph`, hoặc batch fetching (`@BatchSize`).
+
+**Nó chạy ra sao:** Hibernate chạy truy vấn cha, sau đó khi code chạm vào thuộc tính của từng con, nó chạy một truy vấn riêng. Với `JOIN FETCH`, một truy vấn duy nhất lấy cả cha và con.
+
+```java
+@Query("select o from Order o join fetch o.customer")
+List<Order> findAllWithCustomer();
+```
+
+**Ưu điểm của cách sửa:** giảm số truy vấn từ N xuống 1 hoặc vài truy vấn.
+
+**Nhược điểm:** `JOIN FETCH` nhiều collection cùng lúc gây bùng nổ dòng (cartesian); phân trang với fetch collection cần cẩn thận.
+
+**Nên dùng khi nào:** bật log SQL trong môi trường dev để thấy N+1. Với mỗi endpoint trả danh sách, chủ động chọn cách tải dữ liệu cần thiết thay vì để lazy mặc định.
+
+**English**
+
+**What it is:** the N+1 problem happens when you load N parent objects and then run one extra query per parent to load its children. The total is 1 + N queries instead of one or two.
+
+**Everyday example:** you need 10 orders and each customer's name. Instead of one question, you ask each customer separately, eleven trips in total.
+
+```java
+List<Order> orders = orderRepo.findAll();      // 1 query
+for (Order o : orders) {
+    o.getCustomer().getName();                  // one extra query per loop: N queries
+}
+```
+
+**Components:**
+- Lazy associations: the child is not loaded until it is accessed.
+- Fixes: `JOIN FETCH`, `@EntityGraph`, or batch fetching (`@BatchSize`).
+
+**How it runs:** Hibernate runs the parent query, then, when the code touches each child, runs a separate query. With `JOIN FETCH` a single query brings parents and children together.
+
+```java
+@Query("select o from Order o join fetch o.customer")
+List<Order> findAllWithCustomer();
+```
+
+**Pros of the fix:** the number of queries drops from N to one or a few.
+
+**Cons:** fetching several collections at once creates a row explosion (cartesian product); pagination combined with a fetched collection needs care.
+
+**When to use:** turn on SQL logging in development to spot N+1. For every endpoint that returns a list, choose deliberately how to load what it needs instead of relying on lazy defaults.
 
 **Q17. Lazy vs eager loading? What is LazyInitializationException?**
 
-"Lazy loads the association on first access; eager loads it with the parent. I keep everything lazy and fetch explicitly per use case, because eager loading can't be turned off per query. The exception happens when a lazy association is accessed after the session is closed. The fix is to fetch what I need inside the transaction and return DTOs, not to enable open-session-in-view."
+
+**Tiếng Việt**
+
+**Nó là gì?** Lazy loading là chỉ tải dữ liệu liên quan khi thật sự cần. Eager loading là tải luôn từ đầu. `LazyInitializationException` xảy ra khi bạn truy cập một quan hệ lazy nhưng session Hibernate đã đóng.
+
+**Ví dụ đời thường:** bạn mượn một cuốn sách, nhưng phụ lục nằm trong một kho khác. Lazy là chỉ đi lấy phụ lục khi bạn mở đến nó. Nếu thư viện đã đóng cửa lúc đó, bạn không lấy được và báo lỗi.
+
+```java
+@ManyToOne(fetch = FetchType.LAZY)    // mặc định của @ManyToOne là EAGER, nên hãy đặt rõ
+Customer customer;
+```
+
+**Thành phần:**
+- `FetchType.LAZY` và `FetchType.EAGER`.
+- Session (hoặc persistence context) của Hibernate: nơi lazy proxy truy vấn dữ liệu.
+
+**Nó chạy ra sao:** lazy tạo một proxy thay cho đối tượng thật. Khi bạn gọi getter lần đầu, proxy mở session để truy vấn. Nếu session đã đóng (ví dụ sau khi method service kết thúc và đang render JSON), truy cập sẽ ném `LazyInitializationException`.
+
+**Cách xử lý đúng:**
+- Lấy dữ liệu cần trong cùng transaction (`@Transactional`) bằng `JOIN FETCH`.
+- Dùng DTO trả về thay vì entity, để lúc render không chạm vào lazy.
+- Tránh `spring.jpa.open-in-view=true` như một cách che lỗi.
+
+**Ưu điểm:** lazy giảm truy vấn không cần thiết.
+
+**Nhược điểm:** lazy dễ gây N+1 và lỗi lúc runtime; eager mặc định làm tải thừa dữ liệu.
+
+**Nên dùng khi nào:** mặc định lazy cho mọi quan hệ. Chỉ lấy đúng những gì cần cho từng use case.
+
+**English**
+
+**What it is:** lazy loading fetches related data only when it is actually used. Eager loading fetches it up front. `LazyInitializationException` happens when you touch a lazy association after the Hibernate session has closed.
+
+**Everyday example:** you borrow a book, but its appendix is stored in another warehouse. Lazy means you fetch the appendix only when you open to it. If the warehouse has closed by then, you cannot get it and you get an error.
+
+```java
+@ManyToOne(fetch = FetchType.LAZY)    // @ManyToOne defaults to EAGER, so state it explicitly
+Customer customer;
+```
+
+**Components:**
+- `FetchType.LAZY` and `FetchType.EAGER`.
+- The Hibernate session (persistence context), which the lazy proxy uses to query.
+
+**How it runs:** lazy loading puts a proxy in place of the real object. The first getter call makes the proxy use the session to query. If the session is closed (for example after the service method returns and JSON is being rendered), the access throws `LazyInitializationException`.
+
+**Proper fixes:**
+- Load what you need inside the same transaction (`@Transactional`) with `JOIN FETCH`.
+- Return DTOs instead of entities, so rendering never touches a lazy field.
+- Avoid `spring.jpa.open-in-view=true` as a way to hide the problem.
+
+**Pros:** lazy avoids unnecessary queries.
+
+**Cons:** lazy easily causes N+1 and runtime errors; eager defaults fetch too much data.
+
+**When to use:** lazy by default for every association. Fetch exactly what each use case needs.
 
 **Q18. Explain entity states and the first- and second-level cache.**
 
-"Entities are transient, managed, detached or removed. Managed entities are tracked by the persistence context, which is the first-level cache: it's per session, guarantees one instance per row, and flushes changes automatically through dirty checking. The second-level cache is shared across sessions, optional, and useful for read-mostly reference data; it needs an invalidation strategy."
+
+**Tiếng Việt**
+
+**Nó là gì?** Entity state mô tả vòng đời một entity trong Hibernate: transient, managed, detached, removed. Cache là nơi lưu lại đối tượng đã tải để không phải truy vấn lại: first-level gắn với session, second-level dùng chung giữa các session.
+
+**Ví dụ đời thường:** một món đồ có bốn trạng thái: mới mua chưa đăng ký (transient), đã đăng ký vào kho và đang được theo dõi (managed), đã mang ra ngoài kho (detached), đã bị bỏ đi (removed). Cache giống như kệ để đồ đã dùng gần đây: lấy trên kệ nhanh hơn đi kho.
+
+```java
+Order o = new Order();          // transient
+em.persist(o);                  // managed: Hibernate theo dõi thay đổi
+em.detach(o);                   // detached: thay đổi không được lưu nữa
+em.remove(o);                   // removed
+```
+
+**Thành phần:**
+- Persistence context (session): bộ nhớ đệm cấp một, bật mặc định.
+- Second-level cache: cache dùng chung, cần cấu hình (ví dụ Caffeine, Ehcache, Redis).
+- Query cache: lưu kết quả truy vấn, dùng ít vì dễ lỗi nhất quán.
+
+**Nó chạy ra sao:** trong một session, lần thứ hai tìm cùng một id không truy vấn database nữa. Với second-level cache, các session khác cũng dùng được; khi entity thay đổi, cache được cập nhật hoặc xóa.
+
+**Ưu điểm:** giảm truy vấn, tăng tốc đọc.
+
+**Nhược điểm:** second-level cache có thể trả dữ liệu cũ; nhiều node mà cache cục bộ thì không đồng bộ; cache sai làm bug khó thấy.
+
+**Nên dùng khi nào:** first-level cho mọi giao dịch. Second-level cho dữ liệu đọc nhiều, ít đổi (danh mục, cấu hình). Không cache dữ liệu thay đổi liên tục hoặc cần đúng ngay lập tức.
+
+**English**
+
+**What it is:** entity states describe an entity's life in Hibernate: transient, managed, detached, removed. Caches store loaded objects so they need not be queried again: the first-level cache belongs to a session, the second-level cache is shared across sessions.
+
+**Everyday example:** an item has four states: newly bought and not yet registered (transient), registered in the warehouse and tracked (managed), taken out of the warehouse (detached), thrown away (removed). A cache is a shelf for things used recently; grabbing from the shelf beats walking to the warehouse.
+
+```java
+Order o = new Order();          // transient
+em.persist(o);                  // managed: Hibernate tracks changes
+em.detach(o);                   // detached: changes are no longer saved
+em.remove(o);                   // removed
+```
+
+**Components:**
+- The persistence context (session): the first-level cache, on by default.
+- The second-level cache: shared, needs configuration (for example Caffeine, Ehcache, Redis).
+- The query cache: stores query results; use sparingly because it is easy to get stale.
+
+**How it runs:** inside one session, a second lookup of the same id does not query the database. With the second-level cache, other sessions benefit too; when an entity changes, the cache entry is updated or evicted.
+
+**Pros:** fewer queries and faster reads.
+
+**Cons:** the second-level cache can return stale data; with several nodes a local cache is not synchronised; a wrong cache setting creates hard-to-see bugs.
+
+**When to use:** the first-level cache is always there. Use the second-level cache for read-heavy, rarely changing data such as catalogues and configuration. Do not cache data that changes constantly or must be exact at all times.
 
 **Q19. How do you handle large batch inserts or updates with JPA?**
 
-"Enable JDBC batching with `hibernate.jdbc.batch_size`, order inserts and updates, flush and clear the persistence context every batch to keep memory flat, and avoid `IDENTITY` generation because it disables insert batching. For very large volumes I use plain JDBC or a bulk statement."
 
+**Tiếng Việt**
+
+**Nó là gì?** Batch insert hoặc update là ghi nhiều dòng trong một lần gửi, thay vì mỗi dòng một truy vấn riêng. Với JPA, nếu không cấu hình đúng thì mỗi dòng vẫn là một round-trip.
+
+**Ví dụ đời thường:** bạn gửi 1000 lá thư. Gửi từng lá một thì mất 1000 chuyến bưu điện. Gom 100 lá vào một bao thì chỉ mất 10 chuyến.
+
+```properties
+spring.jpa.properties.hibernate.jdbc.batch_size=100
+spring.jpa.properties.hibernate.order_inserts=true
+spring.jpa.properties.hibernate.order_updates=true
+```
+
+```java
+for (int i = 0; i < rows.size(); i++) {
+    em.persist(rows.get(i));
+    if (i % 100 == 0 && i > 0) { em.flush(); em.clear(); }   // đẩy và dọn bộ nhớ đệm
+}
+```
+
+**Thành phần:**
+- `hibernate.jdbc.batch_size`: số câu lệnh gom vào một batch.
+- `flush` và `clear` của EntityManager: đẩy thay đổi xuống database và giải phóng bộ nhớ.
+- Sinh id: `IDENTITY` làm tắt batch insert trong nhiều database; `SEQUENCE` với allocation size hỗ trợ batch tốt.
+
+**Nó chạy ra sao:** Hibernate gom các câu INSERT hoặc UPDATE cùng loại thành batch khi flush. Nếu không gọi `clear`, persistence context giữ mọi entity và bộ nhớ tăng mãi, có thể gây OOM.
+
+**Ưu điểm:** nhanh hơn nhiều lần khi lượng lớn.
+
+**Nhược điểm:** `IDENTITY` cản trở batch; quên `clear` làm tràn bộ nhớ; batch lớn giữ khóa lâu.
+
+**Nên dùng khi nào:** khi import hoặc xử lý hàng chục nghìn dòng. Với khối lượng rất lớn, cân nhắc JDBC thuần hoặc công cụ bulk của database.
+
+**English**
+
+**What it is:** batch insert or update sends many rows in fewer round-trips instead of one statement per row. With JPA, unless it is configured, each row still costs its own trip.
+
+**Everyday example:** sending 1000 letters. Posting each one separately means 1000 trips to the post office. Bundling 100 per parcel means only 10 trips.
+
+```properties
+spring.jpa.properties.hibernate.jdbc.batch_size=100
+spring.jpa.properties.hibernate.order_inserts=true
+spring.jpa.properties.hibernate.order_updates=true
+```
+
+```java
+for (int i = 0; i < rows.size(); i++) {
+    em.persist(rows.get(i));
+    if (i % 100 == 0 && i > 0) { em.flush(); em.clear(); }   // push and free memory
+}
+```
+
+**Components:**
+- `hibernate.jdbc.batch_size`: how many statements go into one batch.
+- The EntityManager's `flush` and `clear`: push changes to the database and release memory.
+- ID generation: `IDENTITY` disables JDBC batch inserts on many databases; `SEQUENCE` with an allocation size batches well.
+
+**How it runs:** on flush, Hibernate groups INSERT or UPDATE statements of the same type into batches. Without `clear`, the persistence context keeps every entity, memory grows, and an OOM can follow.
+
+**Pros:** much faster for large volumes.
+
+**Cons:** `IDENTITY` blocks batching; forgetting `clear` exhausts memory; very large batches hold locks longer.
+
+**When to use:** imports or processing tens of thousands of rows. For very large volumes, consider plain JDBC or the database's bulk loading tool.
 ## Technical: microservices, Kafka, system design
 
 Ở mức senior, điểm được chấm là trade-off: mỗi câu trả lời nên có "khi nào dùng, khi nào không, và cái giá phải trả".
@@ -1202,66 +2274,745 @@ Người hỏi muốn thấy bạn hiểu Spring hoạt động bên trong, khô
 
 **Q1. Monolith vs microservices: when would you choose each?**
 
-"Microservices give independent deployment, scaling and team ownership, but add network failures, distributed data, and operational cost. I'd start with a well-modularized monolith for a small team or an unclear domain, and split out services when there is a clear bounded context with different scaling or release needs. A distributed monolith, where services must be deployed together, is the worst of both."
+
+**Tiếng Việt**
+
+**Nó là gì?** Monolith là một ứng dụng triển khai một khối. Microservices là nhiều dịch vụ nhỏ, mỗi cái sở hữu một miền nghiệp vụ và được triển khai riêng.
+
+**Ví dụ đời thường:** một cửa hàng lớn một tòa nhà, mọi phòng chung một cửa và một hệ thống điện. Microservices giống một khu phố, mỗi cửa hàng tự lo kho, tự thuê nhân viên, và giao tiếp qua đường đi chung.
+
+**Thành phần:**
+- Monolith: một artifact, một database chung, một quy trình deploy.
+- Microservices: nhiều service, database riêng cho từng service, pipeline riêng, và cần hạ tầng như gateway, service discovery, tracing.
+
+**Nó chạy ra sao:** monolith gọi nhau trong bộ nhớ, nhanh và đơn giản để giao dịch. Microservices gọi nhau qua mạng, nên phải xử lý lỗi mạng, timeout, và nhất quán dữ liệu giữa các service.
+
+**Ưu điểm microservices:** team độc lập, scale từng phần, cô lập lỗi tốt hơn.
+
+**Nhược điểm microservices:** phức tạp vận hành, debug khó, chi phí mạng và nhất quán dữ liệu cao.
+
+**Nên dùng khi nào:** bắt đầu với monolith có module rõ ràng. Tách service khi có nhiều team, miền nghiệp vụ tách bạch, và cần scale hoặc deploy độc lập. Tách sớm khi chưa hiểu domain thường gây hậu quả xấu.
+
+**English**
+
+**What it is:** a monolith is one application deployed as a single unit. Microservices are many small services, each owning a business domain and deployed separately.
+
+**Everyday example:** a big store under one roof, with one entrance and one electrical system, versus a shopping street where each shop manages its own stock and staff and they share the road.
+
+**Components:**
+- Monolith: one artifact, one shared database, one deployment pipeline.
+- Microservices: many services, a database per service, separate pipelines, and supporting infrastructure such as a gateway, service discovery and tracing.
+
+**How it runs:** monolith modules call each other in memory: fast, and transactions are simple. Microservices call each other over the network, so you must handle network failures, timeouts and data consistency across services.
+
+**Pros of microservices:** independent teams, scaling per part, better failure isolation.
+
+**Cons of microservices:** operational complexity, harder debugging, higher network cost and consistency work.
+
+**When to use:** start with a monolith that has clear modules. Split when several teams need independent release, the domains are clearly separate, and parts must scale or deploy independently. Splitting before the domain is understood usually hurts.
 
 **Q2. How do services communicate, and how do you choose sync vs async?**
 
-"Synchronous REST or gRPC when the caller needs the answer now. Asynchronous messaging when the work can complete later, when I want to decouple availability, or when several consumers react to one event. Sync chains multiply latency and failure probability, so I keep them short and use events for everything else."
+
+**Tiếng Việt**
+
+**Nó là gì?** Giao tiếp đồng bộ là gọi và chờ trả lời ngay (HTTP, gRPC). Giao tiếp bất đồng bộ là gửi một thông điệp rồi tiếp tục, bên nhận xử lý sau (message broker như Kafka, RabbitMQ).
+
+**Ví dụ đời thường:** đồng bộ là gọi điện hỏi và đứng chờ câu trả lời. Bất đồng bộ là gửi tin nhắn rồi làm việc khác, người kia đọc và trả lời khi rảnh.
+
+```java
+// Đồng bộ: chờ kết quả
+PaymentResponse r = restClient.post().uri("/payments").body(req).retrieve().body(PaymentResponse.class);
+// Bất đồng bộ: gửi sự kiện rồi đi tiếp
+kafka.send("orders.created", order.id(), orderCreatedEvent);
+```
+
+**Thành phần:**
+- Đồng bộ: REST, gRPC, timeout, retry.
+- Bất đồng bộ: broker, topic hoặc queue, consumer.
+
+**Nó chạy ra sao:** đồng bộ có chuỗi phụ thuộc trực tiếp, nếu một service chậm thì người gọi cũng chậm. Bất đồng bộ tách thời gian: người gửi không cần service nhận đang sống.
+
+**Ưu điểm đồng bộ:** dễ hiểu, phản hồi ngay, dễ debug.
+
+**Nhược điểm đồng bộ:** lan truyền lỗi và độ trễ theo chuỗi gọi.
+
+**Ưu điểm bất đồng bộ:** tách rời, chịu tải đột biến tốt, dễ thêm consumer mới.
+
+**Nhược điểm bất đồng bộ:** khó theo dõi luồng, nhất quán cuối cùng, phải xử lý trùng và thứ tự.
+
+**Nên dùng khi nào:** cần kết quả ngay để trả cho người dùng thì dùng đồng bộ. Khi chỉ cần thông báo sự kiện hoặc tác vụ nặng có thể làm sau thì dùng bất đồng bộ.
+
+**English**
+
+**What it is:** synchronous communication means calling a service and waiting for the reply (HTTP, gRPC). Asynchronous means sending a message and carrying on, while the receiver processes it later (a broker such as Kafka or RabbitMQ).
+
+**Everyday example:** synchronous is phoning someone and waiting on the line. Asynchronous is sending a text and getting on with your work; they reply when they are free.
+
+```java
+// Synchronous: wait for the result
+PaymentResponse r = restClient.post().uri("/payments").body(req).retrieve().body(PaymentResponse.class);
+// Asynchronous: publish an event and move on
+kafka.send("orders.created", order.id(), orderCreatedEvent);
+```
+
+**Components:**
+- Synchronous: REST, gRPC, timeouts, retries.
+- Asynchronous: a broker, topics or queues, consumers.
+
+**How it runs:** synchronous calls form a direct chain, so if one service is slow every caller is slow. Asynchronous calls decouple time: the sender does not need the receiver to be alive at that moment.
+
+**Pros of synchronous:** simple, immediate responses, easy to debug.
+
+**Cons of synchronous:** failures and latency spread along the call chain.
+
+**Pros of asynchronous:** loose coupling, good at absorbing spikes, easy to add consumers.
+
+**Cons of asynchronous:** harder to trace, eventual consistency, duplicates and ordering must be handled.
+
+**When to use:** synchronous when the user needs the answer now. Asynchronous for event notifications and heavy work that can happen later.
 
 **Q3. How do you keep data consistent across services?**
 
-"Each service owns its database, so I don't use distributed transactions. I use the saga pattern: a sequence of local transactions, each publishing an event, with compensating actions on failure. Choreography suits simple flows; an orchestrator suits long flows that need visibility. The result is eventual consistency, so the UI and APIs must tolerate intermediate states."
+
+**Tiếng Việt**
+
+**Nó là gì?** Nhất quán dữ liệu giữa nhiều service nghĩa là các service không dùng chung một transaction, nên phải dùng cách khác để đảm bảo trạng thái đúng cuối cùng. Cách phổ biến là Saga.
+
+**Ví dụ đời thường:** đặt một chuyến du lịch gồm vé máy bay, khách sạn, xe đưa đón. Không có một giao dịch chung. Nếu khách sạn hết chỗ, bạn phải hủy vé máy bay đã đặt (bù trừ).
+
+**Thành phần của Saga:**
+- Các bước cục bộ, mỗi bước là một transaction trong một service.
+- Bước bù (compensation) để hoàn tác khi bước sau thất bại.
+- Hai kiểu điều phối: choreography (các service phát sự kiện cho nhau) và orchestration (một bộ điều phối ra lệnh).
+
+**Nó chạy ra sao:** Saga chạy từng bước. Nếu bước N lỗi, chạy bù ngược lại các bước đã thành công. Trong thời gian chạy, hệ thống có trạng thái trung gian, nên UI và API phải chịu được điều đó.
+
+```
+Order: tạo đơn -> Payment: trừ tiền -> Stock: giữ hàng
+Stock lỗi -> Payment: hoàn tiền -> Order: hủy đơn
+```
+
+**Ưu điểm:** không khóa toàn cục, các service vẫn độc lập.
+
+**Nhược điểm:** phức tạp để viết và kiểm thử; có trạng thái trung gian; bước bù không phải lúc nào cũng hoàn tác hoàn toàn được.
+
+**Nên dùng khi nào:** khi một nghiệp vụ trải nhiều service và cần nhất quán. Trước khi dùng Saga, thử xem có thể gộp thành một service không.
+
+**English**
+
+**What it is:** keeping data consistent across services means there is no single shared transaction, so you use other mechanisms to reach a correct final state. The common approach is the saga.
+
+**Everyday example:** booking a trip with a flight, a hotel and a transfer. No single transaction covers all three. If the hotel is full, you must cancel the flight you already booked, which is a compensation.
+
+**Saga components:**
+- Local steps, each a transaction inside one service.
+- Compensating steps that undo earlier work when a later step fails.
+- Two coordination styles: choreography (services react to each other's events) and orchestration (one coordinator issues commands).
+
+**How it runs:** a saga executes its steps in order. If step N fails, the completed steps are compensated in reverse. During the process the system is in intermediate states, so the UI and API must tolerate that.
+
+```
+Order: create order -> Payment: charge -> Stock: reserve
+Stock fails -> Payment: refund -> Order: cancel
+```
+
+**Pros:** no global lock, each service stays autonomous.
+
+**Cons:** hard to design and test; intermediate states are visible; some compensations cannot fully undo an action.
+
+**When to use:** when one business process spans services and must end consistently. Before adopting a saga, check whether the work can stay inside one service.
 
 **Q4. What is the outbox pattern?**
 
-"It solves the dual-write problem: updating the database and publishing a message can't be atomic. I write the business change and an outbox row in the same local transaction; a relay, by polling or change data capture such as Debezium, publishes the row to the broker. Delivery is at least once, so consumers must be idempotent."
+
+**Tiếng Việt**
+
+**Nó là gì?** Outbox pattern đảm bảo việc ghi database và việc gửi sự kiện luôn đi cùng nhau. Thay vì gửi event trực tiếp (có thể mất nếu lỗi giữa chừng), bạn ghi event vào một bảng outbox trong cùng transaction với dữ liệu nghiệp vụ.
+
+**Ví dụ đời thường:** một tờ phiếu được đặt vào hộp thư trong nhà trước. Một nhân viên định kỳ lấy phiếu đó đem đi gửi. Phiếu không bị thất lạc vì nó đã nằm an toàn trong nhà.
+
+```sql
+-- trong cùng transaction
+INSERT INTO orders (...) VALUES (...);
+INSERT INTO outbox (id, aggregate, type, payload) VALUES (..., 'Order', 'OrderCreated', '{...}');
+```
+
+**Thành phần:**
+- Bảng outbox trong cùng database.
+- Một tiến trình relay đọc outbox và gửi lên broker (polling, hoặc CDC như Debezium).
+- Đánh dấu hoặc xóa bản ghi sau khi gửi thành công.
+
+**Nó chạy ra sao:** commit đơn hàng và ghi outbox là một giao dịch nguyên tử. Relay gửi các dòng chưa gửi theo thứ tự. Nếu relay gửi xong nhưng chưa đánh dấu rồi bị lỗi, nó sẽ gửi lại, nên consumer phải xử lý trùng.
+
+**Ưu điểm:** không mất sự kiện, không cần transaction phân tán.
+
+**Nhược điểm:** thêm bảng và tiến trình relay; sự kiện đến với độ trễ nhỏ; cần xử lý trùng.
+
+**Nên dùng khi nào:** khi service vừa ghi database vừa phát sự kiện và không được phép mất sự kiện. Kết hợp với idempotent consumer.
+
+**English**
+
+**What it is:** the outbox pattern guarantees that a database change and its event are published together. Instead of publishing directly (which can be lost if a crash happens in between), you write the event into an outbox table in the same transaction as the business data.
+
+**Everyday example:** you place the delivery slip in an internal box first. A courier collects it regularly and sends it. The slip cannot get lost, because it is already safely inside.
+
+```sql
+-- inside the same transaction
+INSERT INTO orders (...) VALUES (...);
+INSERT INTO outbox (id, aggregate, type, payload) VALUES (..., 'Order', 'OrderCreated', '{...}');
+```
+
+**Components:**
+- An outbox table in the same database.
+- A relay process that reads the outbox and publishes to the broker (polling, or change data capture such as Debezium).
+- Marking or deleting rows after successful publishing.
+
+**How it runs:** committing the order and writing the outbox row is one atomic transaction. The relay publishes unsent rows in order. If it publishes but crashes before marking the row, it publishes again, so consumers must handle duplicates.
+
+**Pros:** events are not lost, and no distributed transaction is needed.
+
+**Cons:** an extra table and relay process; events arrive with a small delay; duplicates must be handled.
+
+**When to use:** when a service writes to its database and also publishes events that must not be lost. Combine it with idempotent consumers.
 
 **Q5. How do you make an operation idempotent?**
 
-"The client sends an idempotency key, or I derive one from the message ID. I store processed keys with a unique constraint, in the same transaction as the business change, and return the stored result on a repeat. For updates I prefer absolute values or version checks over increments."
+
+**Tiếng Việt**
+
+**Nó là gì?** Idempotent nghĩa là thực hiện một thao tác nhiều lần vẫn cho kết quả như chỉ thực hiện một lần. Điều này quan trọng vì mạng hay retry, và một thao tác có thể được gửi hai lần.
+
+**Ví dụ đời thường:** nút thang máy. Bấm nút "tầng 5" nhiều lần thì thang máy vẫn chỉ dừng ở tầng 5 một lần.
+
+```java
+// Client gửi một idempotency key cùng request
+POST /payments   Idempotency-Key: 7f3c...-abc
+// Server lưu key và kết quả; cùng key lần hai thì trả lại kết quả cũ, không trừ tiền lần nữa
+```
+
+**Thành phần:**
+- Idempotency key do client tạo, gửi trong header.
+- Bảng lưu key, trạng thái và kết quả đã trả.
+- Ràng buộc unique trên key để chặn xử lý song song.
+
+**Nó chạy ra sao:** server kiểm tra key. Nếu đã có và đã xong, trả kết quả cũ. Nếu đang xử lý, trả 409 hoặc chờ. Nếu chưa có, ghi key rồi xử lý. Consumer của message dùng cùng ý tưởng với event id đã xử lý.
+
+**Ưu điểm:** retry an toàn, chống trùng khi lỗi mạng hoặc người dùng bấm hai lần.
+
+**Nhược điểm:** phải lưu thêm trạng thái; cần dọn key cũ; thao tác bên ngoài (gọi API bên thứ ba) không tự idempotent.
+
+**Nên dùng khi nào:** mọi API tạo tài nguyên quan trọng như thanh toán, đặt hàng; mọi consumer xử lý event.
+
+**English**
+
+**What it is:** an operation is idempotent if doing it several times has the same effect as doing it once. This matters because networks retry and requests can arrive twice.
+
+**Everyday example:** a lift button. Pressing "floor 5" repeatedly still stops the lift at floor 5 only once.
+
+```java
+// The client sends an idempotency key with the request
+POST /payments   Idempotency-Key: 7f3c...-abc
+// The server stores key and result; a repeat with the same key returns the old result, no second charge
+```
+
+**Components:**
+- An idempotency key generated by the client and sent in a header.
+- A table storing the key, its status and the stored response.
+- A unique constraint on the key to block concurrent duplicates.
+
+**How it runs:** the server checks the key. If it exists and finished, it returns the stored response. If it is still in progress, it returns 409 or waits. If it is new, it records the key and processes the request. Message consumers apply the same idea by remembering processed event ids.
+
+**Pros:** safe retries, protection against duplicates from network errors or double clicks.
+
+**Cons:** extra state to store; old keys must be cleaned up; external calls, such as a third-party API, are not idempotent on their own.
+
+**When to use:** every important create operation, such as payments and orders, and every event consumer.
 
 **Q6. How do you make calls between services resilient?**
 
-"Timeouts on every call, retries with exponential backoff and jitter only for idempotent operations, a circuit breaker to stop calling a failing dependency, bulkheads to isolate thread pools, and a fallback where one makes sense. In Java I use Resilience4j. Retries without timeouts or limits cause retry storms."
+
+**Tiếng Việt**
+
+**Nó là gì?** Resilience là khả năng hệ thống vẫn hoạt động ổn khi một service phụ thuộc chậm hoặc lỗi. Các kỹ thuật chính: timeout, retry có backoff, circuit breaker, bulkhead.
+
+**Ví dụ đời thường:** cầu dao điện trong nhà. Khi quá tải thì tự ngắt để tránh cháy cả nhà; sau một lúc thử lại xem đã ổn chưa.
+
+```java
+@CircuitBreaker(name = "payment", fallbackMethod = "paymentFallback")
+@Retry(name = "payment")
+@TimeLimiter(name = "payment")
+public CompletableFuture<Receipt> pay(Order o) { ... }
+```
+
+**Thành phần:**
+- Timeout: không chờ mãi.
+- Retry: thử lại có giới hạn và có khoảng chờ tăng dần (exponential backoff, có jitter).
+- Circuit breaker: ba trạng thái đóng, mở, nửa mở. Khi lỗi nhiều thì mở và trả lỗi ngay.
+- Bulkhead: giới hạn số lời gọi đồng thời tới một dịch vụ để không làm cạn tài nguyên chung.
+
+**Nó chạy ra sao:** lời gọi có timeout. Lỗi tạm thời thì retry với khoảng chờ tăng. Nếu tỷ lệ lỗi vượt ngưỡng, circuit breaker mở và trả fallback ngay, cho dịch vụ kia thời gian hồi phục.
+
+**Ưu điểm:** chặn lỗi lan rộng, hệ thống giữ được một phần chức năng.
+
+**Nhược điểm:** cấu hình khó; retry quá tay có thể đánh sập dịch vụ đang yếu; fallback có thể trả dữ liệu cũ.
+
+**Nên dùng khi nào:** mọi lời gọi qua mạng. Retry chỉ cho thao tác idempotent. Fallback cho chức năng không thiết yếu.
+
+**English**
+
+**What it is:** resilience means the system keeps working reasonably when a dependency is slow or failing. Core techniques: timeouts, retries with backoff, circuit breakers and bulkheads.
+
+**Everyday example:** a circuit breaker in your house. When the load is too high it cuts power to prevent a fire, then after a while tries again to see if it is safe.
+
+```java
+@CircuitBreaker(name = "payment", fallbackMethod = "paymentFallback")
+@Retry(name = "payment")
+@TimeLimiter(name = "payment")
+public CompletableFuture<Receipt> pay(Order o) { ... }
+```
+
+**Components:**
+- Timeout: never wait forever.
+- Retry: a bounded number of attempts with growing waits (exponential backoff, with jitter).
+- Circuit breaker: three states, closed, open and half-open. When failures pile up it opens and fails fast.
+- Bulkhead: caps concurrent calls to one dependency so it cannot drain shared resources.
+
+**How it runs:** each call has a timeout. Temporary errors trigger a retry with a longer wait. If the failure rate passes the threshold, the breaker opens and returns the fallback immediately, giving the dependency time to recover.
+
+**Pros:** stops failures from spreading, and the system keeps part of its function.
+
+**Cons:** tricky to configure; aggressive retries can crush a struggling service; fallbacks may return stale data.
+
+**When to use:** every network call. Retry only idempotent operations. Use fallbacks for non-critical features.
 
 **Q7. What does an API gateway do? How is authentication handled across services?**
 
-"It's the single entry point: routing, TLS termination, authentication, rate limiting and request logging. At Opswat the gateway used forward auth to an auth service, which validated the token and passed identity as headers. The alternative is each service validating a JWT itself, which removes the trust assumption but duplicates logic. Between services I'd use mTLS or short-lived service tokens."
+
+**Tiếng Việt**
+
+**Nó là gì?** API gateway là điểm vào duy nhất cho client, đứng trước các service. Nó làm các việc chung như định tuyến, xác thực, giới hạn tốc độ, và ghi log.
+
+**Ví dụ đời thường:** lễ tân của một tòa nhà văn phòng. Khách đến hỏi lễ tân, lễ tân kiểm tra thẻ, rồi dẫn đến đúng tầng.
+
+**Thành phần:**
+- Routing: chọn service theo đường dẫn.
+- Xác thực: kiểm tra token một lần ở gateway.
+- Rate limiting, logging, và đôi khi biến đổi request.
+
+**Nó chạy ra sao:** client gửi request tới gateway. Gateway xác thực token (kiểm tra chữ ký hoặc gọi auth server), rồi chuyển tiếp tới service kèm thông tin người dùng đã xác thực, thường qua header. Service tin header đó vì chỉ gateway được truy cập nó trực tiếp.
+
+```
+Client -> Gateway (xác thực JWT, gắn X-User-Id) -> Order Service (tin X-User-Id)
+```
+
+**Ưu điểm:** xác thực một chỗ, thay đổi tập trung, client chỉ biết một địa chỉ.
+
+**Nhược điểm:** gateway trở thành điểm nghẽn và điểm lỗi; phải bảo vệ kỹ để các service không bị bỏ qua gateway.
+
+**Nên dùng khi nào:** khi có nhiều service và nhiều client. Đảm bảo mạng nội bộ chặn truy cập trực tiếp tới service.
+
+**English**
+
+**What it is:** an API gateway is the single entry point for clients in front of the services. It handles shared concerns such as routing, authentication, rate limiting and logging.
+
+**Everyday example:** the reception desk of an office building. Visitors check in with reception, who verifies the badge and sends them to the right floor.
+
+**Components:**
+- Routing: choose the service by path.
+- Authentication: verify the token once, at the gateway.
+- Rate limiting, logging, and sometimes request transformation.
+
+**How it runs:** clients send requests to the gateway. It verifies the token (checks its signature or calls the auth server), then forwards the request to the service with the verified user information, usually as a header. Services trust that header because they are reachable only through the gateway.
+
+```
+Client -> Gateway (verify JWT, add X-User-Id) -> Order Service (trusts X-User-Id)
+```
+
+**Pros:** authentication in one place, central policies, clients know one address.
+
+**Cons:** the gateway can become a bottleneck and a single point of failure; services must not be reachable without it.
+
+**When to use:** many services and many clients. Make sure the internal network blocks direct access to services.
 
 **Q8. How do you observe and debug a distributed system?**
 
-"Three signals: structured logs with a correlation or trace ID, metrics such as rate, errors and latency percentiles, and distributed tracing with OpenTelemetry. I alert on symptoms users feel, such as error rate and p99 latency, and use traces to find which hop is slow."
+
+**Tiếng Việt**
+
+**Nó là gì?** Observability là khả năng hiểu hệ thống đang làm gì từ dữ liệu nó phát ra. Ba trụ cột: log, metric, trace. Trong hệ phân tán, trace là thứ nối các service lại với nhau.
+
+**Ví dụ đời thường:** một đoàn tàu qua nhiều ga. Log là nhật ký từng ga. Metric là đồng hồ đo tổng quát (đúng giờ bao nhiêu phần trăm). Trace là vé đi suốt hành trình, ghi thời điểm vào từng ga.
+
+**Thành phần:**
+- Log có cấu trúc, kèm `traceId` và `requestId`.
+- Metric: số request, độ trễ (p95, p99), tỷ lệ lỗi.
+- Trace: một trace ID đi xuyên suốt các service qua header, mỗi bước là một span.
+- Công cụ: OpenTelemetry để thu thập, Prometheus, Grafana, Jaeger hoặc Tempo.
+
+**Nó chạy ra sao:** service nhận request, tạo hoặc tiếp nhận trace ID, và truyền sang lời gọi tiếp theo. Mỗi service ghi span của mình. Khi có sự cố, mở trace để xem bước nào chậm hoặc lỗi, rồi xem log cùng trace ID.
+
+**Ưu điểm:** tìm nguyên nhân nhanh, thấy được đường đi của một request.
+
+**Nhược điểm:** thu thập quá nhiều dữ liệu tốn chi phí; cần kỷ luật đặt tên và trường log.
+
+**Nên dùng khi nào:** ngay từ đầu, không đợi có sự cố. Đặt alert trên p99 và tỷ lệ lỗi, không chỉ trên CPU.
+
+**English**
+
+**What it is:** observability is the ability to understand what a system is doing from the data it emits. Three pillars: logs, metrics and traces. In a distributed system, traces are what connect services together.
+
+**Everyday example:** a train passing several stations. Logs are the diary at each station. Metrics are the gauges (what share arrived on time). A trace is the ticket that records the time at each stop of one journey.
+
+**Components:**
+- Structured logs carrying `traceId` and `requestId`.
+- Metrics: request counts, latency (p95, p99), error rate.
+- Traces: one trace ID travels through services in headers; each step is a span.
+- Tools: OpenTelemetry for collection, Prometheus and Grafana, Jaeger or Tempo.
+
+**How it runs:** a service receives a request, creates or accepts a trace ID, and passes it along to the next call. Each service records its own span. During an incident you open the trace to see which step is slow or failing, then check logs using the same trace ID.
+
+**Pros:** faster root-cause analysis and a clear view of one request's path.
+
+**Cons:** collecting everything is expensive; naming and log fields need discipline.
+
+**When to use:** from the start, not after the first outage. Alert on p99 latency and error rate, not only on CPU.
 
 **Q9. Explain the CAP theorem in practical terms.**
 
-"During a network partition a system must choose between consistency and availability. So the real question per feature is: should it reject requests or serve possibly stale data? Payments choose consistency; a product catalogue chooses availability."
 
+**Tiếng Việt**
+
+**Nó là gì?** CAP nói rằng khi có phân vùng mạng (P), một hệ thống phân tán chỉ chọn được một trong hai: Consistency (mọi node trả về dữ liệu mới nhất) hoặc Availability (mọi yêu cầu đều được trả lời, có thể là dữ liệu cũ).
+
+**Ví dụ đời thường:** hai chi nhánh ngân hàng mất liên lạc với nhau. Hoặc một bên từ chối giao dịch để giữ số liệu chính xác (chọn C), hoặc cả hai vẫn phục vụ nhưng số dư có thể lệch tạm thời (chọn A).
+
+**Thành phần:**
+- Partition tolerance: mạng có thể đứt, và hệ thống phải tiếp tục chạy.
+- Consistency và availability: hai mục tiêu xung đột trong lúc phân vùng.
+
+**Nó chạy ra sao:** lúc bình thường, bạn có thể có cả hai. Khi mạng đứt giữa các node, mỗi node phải quyết định: chặn hay trả dữ liệu cũ. CAP không nói về lúc không có sự cố.
+
+**Trong thực tế:** nhiều hệ thống chọn CP cho dữ liệu cần chính xác (số dư, tồn kho) và AP cho dữ liệu chấp nhận trễ (đếm lượt xem, feed). Phần lớn lựa chọn không phải là tất cả hay không gì cả; có thể đổi theo từng chức năng.
+
+**Ưu điểm của cách nghĩ này:** giúp chọn có chủ đích thay vì mặc định.
+
+**Nhược điểm:** CAP quá đơn giản, không nói về độ trễ (PACELC) hay mức nhất quán chi tiết.
+
+**Nên dùng khi nào:** khi thiết kế một lưu trữ phân tán, hoặc khi giải thích vì sao một luồng dùng nhất quán cuối cùng.
+
+**English**
+
+**What it is:** CAP says that when a network partition (P) happens, a distributed system must choose between Consistency (every node returns the latest data) and Availability (every request gets a response, possibly stale).
+
+**Everyday example:** two bank branches lose contact. Either one refuses transactions to keep figures exact (choosing C), or both keep serving customers and balances may briefly disagree (choosing A).
+
+**Components:**
+- Partition tolerance: networks can fail, and the system must keep running.
+- Consistency and availability: the two goals that conflict during a partition.
+
+**How it runs:** when things are healthy you can have both. When nodes lose contact, each must decide whether to refuse or answer with possibly old data. CAP says nothing about the normal, healthy case.
+
+**In practice:** many systems choose CP for data that must be exact, such as balances or stock, and AP for data where delay is acceptable, such as view counts or feeds. The choice is usually per feature, not for the whole system.
+
+**Pros of this view:** it helps you choose deliberately rather than by default.
+
+**Cons:** CAP is a simplification; it ignores latency trade-offs (PACELC) and finer consistency levels.
+
+**When to use:** when designing a distributed store, or when explaining why one flow accepts eventual consistency.
 ### Kafka và messaging
 
 **Q10. Explain topics, partitions, offsets and consumer groups.**
 
-"A topic is split into partitions, each an ordered, append-only log. Each record has an offset. Within a consumer group each partition is read by exactly one consumer, so partitions are the unit of parallelism; adding consumers beyond the partition count gives no benefit. Different groups each receive all records."
+
+**Tiếng Việt**
+
+**Nó là gì?** Kafka lưu sự kiện trong các topic. Mỗi topic chia thành partition. Mỗi message có một offset trong partition. Consumer group là nhóm consumer cùng chia nhau đọc một topic.
+
+**Ví dụ đời thường:** một tờ báo (topic) có nhiều tập (partition). Mỗi trang có số thứ tự (offset). Một nhóm người đọc chia nhau các tập, mỗi người đọc một tập, và nhớ mình đã đọc tới trang nào.
+
+```java
+@KafkaListener(topics = "orders", groupId = "billing")
+public void onOrder(OrderCreated e) { ... }
+```
+
+**Thành phần:**
+- Topic: tên luồng sự kiện.
+- Partition: đơn vị song song và đơn vị thứ tự. Thứ tự chỉ đảm bảo trong một partition.
+- Offset: vị trí của message trong partition.
+- Consumer group: mỗi partition chỉ được một consumer trong nhóm đọc tại một thời điểm.
+
+**Nó chạy ra sao:** producer ghi message vào một partition. Consumer đọc từ offset và commit offset sau khi xử lý. Nếu consumer chết, một consumer khác trong nhóm tiếp tục từ offset đã commit.
+
+**Ưu điểm:** giữ được lịch sử, đọc lại được, thông lượng cao.
+
+**Nhược điểm:** số consumer song song bị giới hạn bởi số partition; thứ tự toàn topic không có.
+
+**Nên dùng khi nào:** khi nhiều consumer cần cùng một luồng sự kiện, hoặc cần đọc lại lịch sử. Chọn số partition theo lượng consumer muốn chạy song song.
+
+**English**
+
+**What it is:** Kafka stores events in topics. Each topic is split into partitions. Each message has an offset within its partition. A consumer group is a set of consumers that share the work of reading a topic.
+
+**Everyday example:** a newspaper (topic) printed in several volumes (partitions). Each page has a number (offset). A group of readers splits the volumes, each reads one, and each remembers the last page they finished.
+
+```java
+@KafkaListener(topics = "orders", groupId = "billing")
+public void onOrder(OrderCreated e) { ... }
+```
+
+**Components:**
+- Topic: the named stream of events.
+- Partition: the unit of parallelism and of ordering. Order is guaranteed only within one partition.
+- Offset: the position of a message inside its partition.
+- Consumer group: each partition is read by at most one consumer in the group at a time.
+
+**How it runs:** a producer writes each message to one partition. Consumers read from their offset and commit the offset after processing. If a consumer dies, another consumer in the group resumes from the last committed offset.
+
+**Pros:** keeps history, allows replay, high throughput.
+
+**Cons:** the number of parallel consumers is capped by the number of partitions; there is no ordering across a whole topic.
+
+**When to use:** when several consumers need the same event stream, or when history and replay matter. Choose the partition count based on how many consumers you want running in parallel.
 
 **Q11. What is a message key and why use it?**
 
-"The key determines the partition, by hash. Records with the same key go to the same partition and keep their order. So I key by the entity ID, such as order ID, when order per entity matters. A poorly distributed key creates hot partitions."
+
+**Tiếng Việt**
+
+**Nó là gì?** Message key là giá trị gắn với message để quyết định nó vào partition nào. Các message cùng key luôn vào cùng một partition.
+
+**Ví dụ đời thường:** các đơn hàng của cùng một khách luôn được chuyển vào cùng một quầy, để quầy đó xử lý theo đúng thứ tự.
+
+```java
+kafka.send("orders", order.customerId(), event);   // cùng customerId -> cùng partition
+```
+
+**Thành phần:**
+- Key: thường là id của thực thể cần giữ thứ tự (khách, đơn, tài khoản).
+- Hàm băm trên key chọn partition.
+
+**Nó chạy ra sao:** producer băm key, lấy số dư theo số partition, rồi gửi vào partition đó. Vì vậy cùng key luôn đi cùng một partition, và thứ tự trong partition đó được giữ.
+
+**Ưu điểm:** giữ thứ tự cho từng thực thể, dữ liệu liên quan nằm cùng một chỗ.
+
+**Nhược điểm:** key không đều (một khách cực lớn) gây lệch tải giữa các partition; đổi số partition làm thay đổi cách băm.
+
+**Nên dùng khi nào:** khi thứ tự của một thực thể quan trọng. Nếu không cần thứ tự, có thể gửi không key để phân tải đều hơn.
+
+**English**
+
+**What it is:** a message key is a value attached to a message that decides which partition it goes to. Messages with the same key always land in the same partition.
+
+**Everyday example:** all orders from one customer go to the same counter, so that counter processes them in the right order.
+
+```java
+kafka.send("orders", order.customerId(), event);   // same customerId -> same partition
+```
+
+**Components:**
+- The key: usually the id of the entity whose order matters, such as a customer, order or account.
+- A hash of the key that selects the partition.
+
+**How it runs:** the producer hashes the key, takes it modulo the partition count, and sends to that partition. Identical keys therefore always share a partition, so their order is preserved.
+
+**Pros:** per-entity ordering, related data stays together.
+
+**Cons:** skewed keys (one very large customer) overload one partition; changing the partition count changes the mapping.
+
+**When to use:** when the order of one entity matters. If order does not matter, send without a key for more even load.
 
 **Q12. What delivery guarantees does Kafka offer?**
 
-"At most once if I commit offsets before processing; at least once if I commit after, which is the usual choice and requires idempotent consumers. Exactly once is available within Kafka through idempotent producers and transactions, but as soon as a database or external call is involved I still need idempotency on my side."
+
+**Tiếng Việt**
+
+**Nó là gì?** Delivery guarantee là cam kết về số lần một message được xử lý: at-most-once (có thể mất, không lặp), at-least-once (không mất, có thể lặp), exactly-once (đúng một lần trong phạm vi Kafka).
+
+**Ví dụ đời thường:** gửi thư bảo đảm. Có thể gửi một lần và không biết có tới không (at-most-once). Có thể gửi lại tới khi có biên nhận, nhưng đôi khi người nhận nhận hai bản (at-least-once).
+
+**Thành phần:**
+- Producer: `acks`, idempotence, transaction.
+- Consumer: thời điểm commit offset.
+- Xử lý bên đích: idempotent consumer.
+
+**Nó chạy ra sao:**
+- At-least-once: consumer xử lý xong rồi mới commit offset. Nếu chết sau khi xử lý và trước khi commit, message được gửi lại.
+- At-most-once: commit offset trước khi xử lý. Nếu chết giữa chừng thì message bị bỏ.
+- Exactly-once: producer idempotent và transaction trong Kafka, cộng với commit offset và ghi kết quả trong cùng transaction. Ngoài Kafka (ví dụ ghi vào database) thì vẫn cần idempotent.
+
+**Ưu điểm:** at-least-once là mặc định hợp lý, ít mất dữ liệu.
+
+**Nhược điểm:** at-least-once cần xử lý trùng; exactly-once tốn hiệu năng và phức tạp hơn.
+
+**Nên dùng khi nào:** at-least-once cộng idempotent consumer cho đa số trường hợp. Chỉ dùng exactly-once khi thật sự cần, và hiểu rõ phạm vi của nó.
+
+**English**
+
+**What it is:** a delivery guarantee is the promise about how many times a message is processed: at-most-once (may be lost, never duplicated), at-least-once (never lost, may be duplicated), exactly-once (effectively once within Kafka's scope).
+
+**Everyday example:** registered post. Sending once and hoping is at-most-once. Resending until you get a receipt is at-least-once, but the recipient may get two copies.
+
+**Components:**
+- Producer settings: `acks`, idempotence, transactions.
+- Consumer settings: when the offset is committed.
+- Destination handling: idempotent consumers.
+
+**How it runs:**
+- At-least-once: the consumer processes, then commits the offset. A crash after processing but before the commit causes redelivery.
+- At-most-once: the consumer commits first, then processes. A crash in between loses the message.
+- Exactly-once: idempotent producers and Kafka transactions, with the offset commit and output written atomically. Outside Kafka, for example writing to a database, you still need idempotence.
+
+**Pros:** at-least-once is a sensible default and rarely loses data.
+
+**Cons:** at-least-once requires deduplication; exactly-once adds overhead and complexity.
+
+**When to use:** at-least-once plus idempotent consumers in most cases. Use exactly-once only when truly needed, and understand its boundaries.
 
 **Q13. What is a dead letter queue? What happens after a message lands there?**
 
-"It's a separate topic for messages that fail after the configured retries, so one poison message doesn't block the partition. I include the error and original metadata in headers, alert on DLQ volume, and have a process: inspect, fix the cause, then replay to the main topic or discard. A DLQ nobody monitors is just data loss with extra steps."
+
+**Tiếng Việt**
+
+**Nó là gì?** Dead letter queue (DLQ) là nơi chứa message không xử lý được sau nhiều lần thử, để chúng không chặn các message khác và có thể xem xét sau.
+
+**Ví dụ đời thường:** một hộp thư "chưa giao được". Thư sai địa chỉ không được giữ mãi ở bưu cục làm nghẽn đường; nó được chuyển vào hộp đó để nhân viên xem lại.
+
+```java
+@RetryableTopic(attempts = "4", backoff = @Backoff(delay = 2000, multiplier = 2))
+@DltHandler
+public void handleDlt(OrderCreated e, @Header(KafkaHeaders.EXCEPTION_MESSAGE) String err) { ... }
+```
+
+**Thành phần:**
+- Topic chính và các topic retry có độ trễ.
+- Topic DLT (dead letter topic).
+- Handler ghi log và cảnh báo khi message vào DLT.
+
+**Nó chạy ra sao:** consumer lỗi thì retry theo lịch (có thể qua topic retry). Hết số lần thì đẩy sang DLT kèm lý do lỗi. Con người hoặc một công cụ sẽ kiểm tra, sửa, rồi đưa lại vào topic chính (replay).
+
+**Ưu điểm:** không để một message lỗi làm kẹt cả partition; giữ lại dữ liệu để xử lý sau.
+
+**Nhược điểm:** message trong DLT dễ bị bỏ quên nếu không có cảnh báo; đưa lại không đúng thứ tự.
+
+**Nên dùng khi nào:** luôn có DLT cho mọi consumer quan trọng. Lỗi tạm thời thì retry; lỗi dữ liệu không đổi được thì đưa vào DLT ngay.
+
+**English**
+
+**What it is:** a dead letter queue (DLQ) holds messages that still fail after several attempts, so they do not block the others and can be examined later.
+
+**Everyday example:** a "could not be delivered" tray in a post office. A letter with a wrong address is not held forever at the front counter; it goes to the tray for staff to check.
+
+```java
+@RetryableTopic(attempts = "4", backoff = @Backoff(delay = 2000, multiplier = 2))
+@DltHandler
+public void handleDlt(OrderCreated e, @Header(KafkaHeaders.EXCEPTION_MESSAGE) String err) { ... }
+```
+
+**Components:**
+- The main topic and delayed retry topics.
+- A dead letter topic (DLT).
+- A handler that logs and alerts when a message lands there.
+
+**How it runs:** a failing consumer retries on a schedule, possibly through retry topics. After the limit, the message moves to the DLT with the error reason. A person or a tool inspects it, fixes the cause, and replays it to the main topic.
+
+**Pros:** one bad message cannot stall a partition; the data is kept for later handling.
+
+**Cons:** messages in the DLT are easy to forget without alerts; replay can change ordering.
+
+**When to use:** every important consumer should have a DLT. Retry temporary errors; send permanent data errors to the DLT right away.
 
 **Q14. What is a rebalance, and what is consumer lag?**
 
-"A rebalance reassigns partitions when consumers join, leave or exceed `max.poll.interval.ms`. During it consumption pauses and uncommitted work can be reprocessed. Lag is the gap between the latest offset and the group's committed offset; growing lag means consumers are too slow, so I scale consumers up to the partition count or speed up processing."
+
+**Tiếng Việt**
+
+**Nó là gì?** Rebalance là việc Kafka phân lại partition cho các consumer trong group khi có consumer vào, ra, hoặc bị coi là chết. Consumer lag là khoảng cách giữa offset mới nhất trong partition và offset consumer đã xử lý.
+
+**Ví dụ đời thường:** một nhóm nhân viên chia nhau các khu vực. Khi có người nghỉ, các khu vực được chia lại. Trong lúc chia lại, không ai làm việc khu vực của mình. Lag là số thư đang chờ trong hộp của mỗi khu vực.
+
+**Thành phần:**
+- Group coordinator và các heartbeat của consumer.
+- Chiến lược assignment (range, round-robin, cooperative sticky).
+- Metric lag cho từng consumer group và partition.
+
+**Nó chạy ra sao:** consumer gửi heartbeat. Nếu hết hạn (session timeout) hoặc xử lý quá lâu giữa hai lần poll (max.poll.interval), coordinator coi là rời nhóm và rebalance. Với eager rebalance, mọi consumer dừng; với cooperative, chỉ partition bị ảnh hưởng dừng.
+
+**Lag tăng khi nào:** consumer chậm hơn tốc độ sinh message, hoặc đang rebalance liên tục.
+
+**Ưu điểm:** rebalance tự động, không cần can thiệp; lag là chỉ số trực tiếp để biết hệ thống có theo kịp không.
+
+**Nhược điểm:** rebalance thường xuyên làm chậm xử lý; lag có thể âm thầm tăng nếu không có alert.
+
+**Nên dùng khi nào:** dùng cooperative rebalance, giữ xử lý mỗi message ngắn, và đặt alert trên lag. Tránh làm việc nặng trong listener làm quá max.poll.interval.
+
+**English**
+
+**What it is:** a rebalance is when Kafka reassigns partitions among the consumers of a group, because a consumer joined, left or was considered dead. Consumer lag is the gap between the latest offset in a partition and the offset the consumer has processed.
+
+**Everyday example:** a team divides up areas. When someone leaves, the areas are reshuffled. During the reshuffle nobody works their area. Lag is the number of letters waiting in each area's tray.
+
+**Components:**
+- The group coordinator and consumer heartbeats.
+- Assignment strategies (range, round-robin, cooperative sticky).
+- The lag metric per consumer group and partition.
+
+**How it runs:** consumers send heartbeats. If one expires (session timeout), or takes too long between polls (max.poll.interval), the coordinator treats it as gone and rebalances. With eager rebalancing every consumer stops; with cooperative rebalancing only affected partitions pause.
+
+**When lag grows:** consumers process slower than messages arrive, or the group keeps rebalancing.
+
+**Pros:** rebalancing is automatic; lag shows directly whether you keep up.
+
+**Cons:** frequent rebalances slow processing; lag can grow silently without alerts.
+
+**When to use:** prefer cooperative rebalancing, keep each message's processing short, and alert on lag. Avoid heavy work in listeners that exceeds max.poll.interval.
 
 **Q15. Kafka vs RabbitMQ?**
 
-"Kafka is a durable distributed log: high throughput, replay, ordering per partition, many independent consumers. RabbitMQ is a broker with flexible routing, per-message acknowledgement and priorities, good for task queues. I pick Kafka for event streams and RabbitMQ for work distribution with complex routing."
 
+**Tiếng Việt**
+
+**Nó là gì?** Kafka là một log phân tán lưu sự kiện lâu dài để nhiều consumer đọc lại được. RabbitMQ là message broker truyền thống, đẩy message tới consumer và thường xóa khi đã được nhận và xác nhận.
+
+**Ví dụ đời thường:** Kafka giống sổ nhật ký chung của công ty: ai cũng đọc được, đọc lại được, sổ giữ lại nhiều ngày. RabbitMQ giống hộp thư riêng: thư được giao cho người nhận, xong việc thì bỏ đi.
+
+**Thành phần:**
+- Kafka: topic, partition, offset, consumer group, retention theo thời gian hoặc dung lượng.
+- RabbitMQ: exchange, queue, binding, routing key, acknowledgment.
+
+**Nó chạy ra sao:** Kafka ghi tuần tự vào log và consumer tự theo dõi offset. RabbitMQ định tuyến message từ exchange vào queue, đẩy tới consumer, và xóa sau khi ack.
+
+**Ưu điểm Kafka:** thông lượng rất cao, replay được, phù hợp event streaming và nhiều consumer độc lập.
+
+**Nhược điểm Kafka:** vận hành phức tạp hơn, định tuyến linh hoạt kém hơn, và không có sẵn cơ chế ưu tiên hay delay phức tạp.
+
+**Ưu điểm RabbitMQ:** định tuyến linh hoạt, hàng đợi đơn giản, ưu tiên và delay có sẵn.
+
+**Nhược điểm RabbitMQ:** thông lượng thấp hơn ở quy mô rất lớn; không giữ lịch sử lâu để đọc lại.
+
+**Nên dùng khi nào:** Kafka khi cần event log, nhiều consumer, replay và thông lượng cao. RabbitMQ khi cần work queue, định tuyến phức tạp, hoặc tác vụ nền đơn giản.
+
+**English**
+
+**What it is:** Kafka is a distributed log that keeps events for a long time so many consumers can read them again. RabbitMQ is a traditional message broker that pushes messages to consumers and usually deletes them once acknowledged.
+
+**Everyday example:** Kafka is a company logbook: everyone can read it, read it again, and it is kept for days. RabbitMQ is a personal mailbox: a letter is delivered to a recipient and discarded once handled.
+
+**Components:**
+- Kafka: topics, partitions, offsets, consumer groups, retention by time or size.
+- RabbitMQ: exchanges, queues, bindings, routing keys, acknowledgements.
+
+**How it runs:** Kafka appends to a log and consumers track their own offsets. RabbitMQ routes messages from an exchange into queues, pushes them to consumers, and removes them after ack.
+
+**Kafka pros:** very high throughput, replay, suits event streaming and many independent consumers.
+
+**Kafka cons:** more operational work, less flexible routing, no built-in priority or complex delays.
+
+**RabbitMQ pros:** flexible routing, simple queues, priority and delay features available.
+
+**RabbitMQ cons:** lower throughput at very large scale; history is not kept for replay.
+
+**When to use:** Kafka when you need an event log, many consumers, replay and high throughput. RabbitMQ for work queues, complex routing or simple background tasks.
 ### System design
 
 *Khung trả lời cho mọi bài: làm rõ yêu cầu chức năng và phi chức năng → ước lượng tải → API → data model → kiến trúc tổng thể → đi sâu điểm nghẽn → lỗi và vận hành. Luôn hỏi lại trước khi vẽ.*
@@ -1274,22 +3025,205 @@ Người hỏi muốn thấy bạn hiểu Spring hoạt động bên trong, khô
 
 **Q17. Design a URL shortener.**
 
-"Requirements: create a short link, redirect fast, read-heavy. API: `POST /links` and `GET /{code}`. I generate the code by base62-encoding a unique ID from a sequence or ID generator, which avoids collisions. Storage is a key-value lookup from code to URL. Redirects are served from a cache such as Redis in front of the database, with a CDN for popular links. I'd add rate limiting on creation, expiry, and async click analytics through a queue."
+
+**Tiếng Việt**
+
+**Nó là gì?** URL shortener là dịch vụ biến một URL dài thành một mã ngắn, và khi có người truy cập mã đó thì chuyển hướng về URL gốc.
+
+**Ví dụ đời thường:** một số phòng khách sạn. Khách không nhớ tên đầy đủ của khách sạn, nhưng nhớ số phòng; lễ tân tra số đó ra địa chỉ đầy đủ.
+
+**Thành phần:**
+- API tạo mã: nhận URL, trả mã ngắn.
+- Bộ sinh mã: base62 từ một ID tăng dần, hoặc hash rồi cắt, hoặc sinh ngẫu nhiên có kiểm tra trùng.
+- Kho lưu: bảng `code -> url`, đọc nhiều hơn ghi rất nhiều.
+- Cache: Redis cho các mã được truy cập nhiều.
+- Redirect: HTTP 301 hoặc 302 tới URL gốc.
+
+```
+POST /shorten {url} -> {code: "aB3x9"}
+GET /aB3x9 -> 302 Location: https://...
+```
+
+**Nó chạy ra sao:** khi tạo, sinh mã, kiểm tra không trùng, lưu xuống kho. Khi redirect, tra cache trước; nếu không có thì đọc kho rồi đưa vào cache. Đọc chiếm đa số, nên hệ thống được tối ưu cho đọc.
+
+**Ưu điểm của thiết kế:** đọc rất nhanh nhờ cache; dễ mở rộng bằng cách thêm bản đọc và chia shard theo mã.
+
+**Nhược điểm và đánh đổi:** dùng ID tăng dần thì mã đoán được; dùng hash thì có thể trùng; cần dọn link hết hạn và thống kê lượt bấm không làm chậm đường redirect.
+
+**Nên dùng khi nào:** thiết kế này là bài tập tốt để nói về ước lượng tải, cache, sharding và chọn kiểu mã. Trong phỏng vấn, bắt đầu từ yêu cầu và ước lượng số lượt đọc và ghi trước khi vẽ.
+
+**English**
+
+**What it is:** a URL shortener turns a long URL into a short code, and when someone opens the code it redirects them to the original URL.
+
+**Everyday example:** a hotel room number. Guests do not remember the full hotel name, but they know the room number, and the front desk turns it into the full address.
+
+**Components:**
+- A create API: takes a URL and returns a short code.
+- A code generator: base62 from an increasing ID, a hash truncated, or random codes with a uniqueness check.
+- A store: a `code -> url` table, read far more than written.
+- A cache: Redis for codes accessed often.
+- The redirect: HTTP 301 or 302 to the original URL.
+
+```
+POST /shorten {url} -> {code: "aB3x9"}
+GET /aB3x9 -> 302 Location: https://...
+```
+
+**How it runs:** on create, generate a code, check it is unused, store it. On redirect, check the cache first; on a miss, read the store and fill the cache. Reads dominate, so the design is optimised for reads.
+
+**Pros:** very fast reads thanks to the cache; scales by adding read replicas and sharding by code.
+
+**Cons and trade-offs:** sequential IDs make codes guessable; hashes can collide; expired links must be cleaned up, and click analytics must not slow the redirect.
+
+**When to use:** a good exercise for talking about traffic estimates, caching, sharding and code design. In an interview, start from requirements and estimate reads and writes before drawing boxes.
 
 **Q18. Design a rate limiter.**
 
-"I'd use a token bucket per client key: it allows short bursts and is cheap. State lives in Redis so all instances share it, updated atomically with a Lua script. It sits in the gateway, returns 429 with `Retry-After`, and fails open if Redis is unavailable unless the endpoint is security-sensitive. A sliding window counter is the alternative when I need smoother limits."
+
+**Tiếng Việt**
+
+**Nó là gì?** Rate limiter giới hạn số request một client được gửi trong một khoảng thời gian, để bảo vệ hệ thống khỏi bị quá tải hoặc lạm dụng.
+
+**Ví dụ đời thường:** quầy phát vé chỉ cho mỗi người lấy tối đa 3 vé mỗi phút. Ai lấy quá thì phải chờ.
+
+**Thành phần:**
+- Thuật toán: token bucket (có lượng token, mỗi request lấy một, nạp dần), sliding window, fixed window.
+- Khóa định danh: theo user, IP, API key.
+- Kho trạng thái: bộ nhớ trong máy cho một node, Redis cho nhiều node dùng chung.
+
+**Nó chạy ra sao:** với token bucket, mỗi client có một xô chứa tối đa N token, nạp đều đặn. Request đến lấy một token; hết token thì trả 429 (Too Many Requests) kèm thời gian thử lại. Với nhiều node, các node phải dùng chung trạng thái, thường qua Redis với lệnh nguyên tử.
+
+**Ưu điểm:** bảo vệ hệ thống, công bằng giữa client, phản ứng nhanh.
+
+**Nhược điểm:** Redis thành điểm nghẽn hoặc điểm lỗi; trạng thái phân tán có thể không chính xác tuyệt đối; cần chọn cấu hình theo từng API.
+
+**Nên dùng khi nào:** ở cổng vào hệ thống (gateway) cho API công khai. Với giới hạn nội bộ giữa service, dùng bulkhead hoặc giới hạn đồng thời thay vì chỉ rate limit.
+
+**English**
+
+**What it is:** a rate limiter caps how many requests a client can make in a time window, to protect the system from overload and abuse.
+
+**Everyday example:** a ticket counter that gives each person at most 3 tickets a minute. Anyone who asks for more has to wait.
+
+**Components:**
+- Algorithms: token bucket (a bucket of tokens, each request takes one, tokens refill over time), sliding window, fixed window.
+- An identity key: per user, IP address or API key.
+- A state store: in memory for one node, or Redis shared across nodes.
+
+**How it runs:** with a token bucket, each client has a bucket holding at most N tokens that refills steadily. A request takes a token; if none is left, the server returns 429 (Too Many Requests) with a retry hint. With several nodes they must share state, usually in Redis with atomic operations.
+
+**Pros:** protects the system, fair among clients, reacts quickly.
+
+**Cons:** Redis can become a bottleneck or point of failure; distributed counts are approximate; limits must be tuned per API.
+
+**When to use:** at the entry point (the gateway) for public APIs. For limits between internal services, consider bulkheads or concurrency limits instead of rate limits alone.
 
 **Q19. How do you use caching, and what can go wrong?**
 
-"Cache-aside: read from cache, on miss read the database and populate with a TTL; on write, update the database and invalidate the key. Risks are stale data, a stampede when a hot key expires, which I handle with a lock or jittered TTLs, and cache penetration for missing keys, handled by caching negative results. A CDN applies the same idea at the edge for static and cacheable responses."
 
-*Ghi chú: bạn chưa làm thực tế với CDN, nên nếu bị hỏi sâu hãy nói thẳng là bạn hiểu nguyên lý (edge cache, TTL, cache key, invalidation) nhưng chưa vận hành.*
+**Tiếng Việt**
+
+**Nó là gì?** Caching là lưu lại kết quả đã tính hoặc đã đọc ở nơi nhanh hơn, để lần sau lấy ra mà không phải tính lại hoặc đọc lại từ nguồn chậm.
+
+**Ví dụ đời thường:** bạn để chìa khóa nhà ở móc gần cửa. Lần sau ra khỏi nhà không phải lục cả túi. Nhưng nếu bạn đổi ổ khóa mà quên đổi chìa trên móc, bạn sẽ mở cửa bằng chìa cũ.
+
+**Thành phần:**
+- Cache cục bộ (trong bộ nhớ app, như Caffeine) và cache phân tán (Redis, Memcached).
+- Chiến lược: cache-aside (app tự đọc và ghi cache), write-through, write-behind.
+- Thời gian sống (TTL) và cơ chế xóa (eviction, LRU).
+
+**Nó chạy ra sao:** với cache-aside, app tìm trong cache; nếu không có thì đọc từ database, ghi vào cache với TTL, rồi trả về. Khi dữ liệu đổi, app xóa hoặc cập nhật cache.
+
+**Những gì có thể sai:**
+- Dữ liệu cũ: cache không được cập nhật khi nguồn đổi.
+- Cache stampede: khi một key hết hạn, nhiều request cùng đập vào database.
+- Cache penetration: liên tục hỏi khóa không tồn tại, cache không bao giờ hit.
+- Cache không đồng bộ giữa nhiều node cục bộ.
+
+**Ưu điểm:** giảm tải database, giảm độ trễ đáng kể.
+
+**Nhược điểm:** tăng độ phức tạp, có nguy cơ trả dữ liệu cũ, và lỗi cache khó nhìn thấy.
+
+**Nên dùng khi nào:** dữ liệu đọc nhiều, ít đổi, hoặc tính toán tốn kém. Đặt TTL hợp lý, xóa cache khi ghi, và có cách chống stampede (khóa nhẹ, TTL ngẫu nhiên).
+
+**English**
+
+**What it is:** caching keeps the result of a computation or a read in a faster place, so the next request does not recompute it or read the slow source again.
+
+**Everyday example:** you keep your house key on a hook by the door. Next time you leave, you do not search your bag. But if you change the lock and forget to change the hook key, you will open the door with an old key.
+
+**Components:**
+- A local cache (inside the app, such as Caffeine) and a distributed cache (Redis, Memcached).
+- Strategies: cache-aside (the app reads and writes the cache), write-through, write-behind.
+- Time to live (TTL) and eviction (for example LRU).
+
+**How it runs:** with cache-aside, the app checks the cache; on a miss it reads the database, stores the value with a TTL, and returns it. When the data changes, the app deletes or updates the cache entry.
+
+**What can go wrong:**
+- Stale data: the cache is not updated when the source changes.
+- Cache stampede: when a hot key expires, many requests hit the database at once.
+- Cache penetration: repeated requests for keys that do not exist, so the cache never helps.
+- Local caches that disagree across nodes.
+
+**Pros:** removes load from the database and cuts latency sharply.
+
+**Cons:** adds complexity, risks stale reads, and cache failures are hard to see.
+
+**When to use:** read-heavy, rarely changing data, or expensive computations. Set sensible TTLs, invalidate on write, and guard against stampedes with a short lock or randomised TTLs.
 
 **Q20. How do you scale a database?**
 
-"In order: optimize queries and indexes, add caching, scale vertically, add read replicas for read-heavy load while accepting replication lag, then partition tables, and only last shard by a key such as tenant ID, because sharding complicates joins, transactions and rebalancing."
 
+**Tiếng Việt**
+
+**Nó là gì?** Mở rộng database là tăng khả năng đọc và ghi của database khi dữ liệu và lưu lượng lớn lên. Có hai hướng: mở rộng dọc (máy mạnh hơn) và mở rộng ngang (nhiều máy).
+
+**Ví dụ đời thường:** một quầy thu ngân. Mở rộng dọc là thuê nhân viên giỏi hơn làm một quầy. Mở rộng ngang là mở thêm quầy, và chia khách ra các quầy.
+
+**Các kỹ thuật theo thứ tự thường làm:**
+1. Tối ưu truy vấn và index.
+2. Thêm cache cho dữ liệu đọc nhiều.
+3. Read replica: nhiều bản sao chỉ đọc, phân tải đọc.
+4. Phân vùng (partitioning) trong một database theo thời gian hoặc khóa.
+5. Sharding: chia dữ liệu ra nhiều database theo khóa, mỗi shard một phần dữ liệu.
+
+```
+shard = hash(customer_id) % 4   -> chọn một trong 4 database
+```
+
+**Nó chạy ra sao:** replica nhận bản sao từ primary, có độ trễ, nên đọc từ replica có thể cũ. Sharding cần một khóa phân chia; truy vấn xuyên shard, join và giao dịch nhiều shard trở nên khó và chậm.
+
+**Ưu điểm:** đọc tăng theo số replica; ghi tăng theo số shard.
+
+**Nhược điểm:** replica có độ trễ; sharding làm phức tạp truy vấn, migration và vận hành; đổi số shard rất khó.
+
+**Nên dùng khi nào:** làm từng bước, đo trước. Đừng shard khi tối ưu truy vấn và cache vẫn đủ. Chọn khóa shard theo mẫu truy cập chính để tránh truy vấn xuyên shard.
+
+**English**
+
+**What it is:** scaling a database means increasing its capacity to read and write as data and traffic grow. There are two directions: vertical scaling (a bigger machine) and horizontal scaling (more machines).
+
+**Everyday example:** one cashier desk. Vertical scaling is hiring a faster cashier. Horizontal scaling is opening more desks and splitting customers between them.
+
+**Techniques, usually in this order:**
+1. Tune queries and indexes.
+2. Add a cache for read-heavy data.
+3. Read replicas: read-only copies that spread read load.
+4. Partitioning inside one database, by time or key.
+5. Sharding: split data across several databases by key, each shard holding part of the data.
+
+```
+shard = hash(customer_id) % 4   -> pick one of 4 databases
+```
+
+**How it runs:** replicas receive changes from the primary with some lag, so reads from a replica can be stale. Sharding needs a partition key; queries spanning shards, joins across shards and transactions across shards become hard and slow.
+
+**Pros:** read capacity grows with replicas; write capacity grows with shards.
+
+**Cons:** replication lag; sharding complicates queries, migrations and operations; changing the shard count is hard.
+
+**When to use:** step by step, measuring at each step. Do not shard while tuning queries and caching are still enough. Choose the shard key from the main access pattern to avoid cross-shard queries.
 ## Technical: CI/CD, cloud, DevOps
 
 Đây là điểm yếu bạn tự nhận, và cách vá nhanh nhất là tự dựng một pipeline thật trong 2–3 ngày rồi trả lời bằng kinh nghiệm đó. Developer senior chỉ cần hiểu và đã từng làm, không cần sâu như DevOps engineer.
