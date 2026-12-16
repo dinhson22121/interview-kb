@@ -1174,11 +1174,22 @@ public class OrderService {
 **Q2. Describe the bean lifecycle and scopes.**
 
 
+
 **Tiếng Việt**
 
-**Nó là gì?** Vòng đời bean là các bước container làm với một bean từ lúc tạo tới lúc hủy. Scope quyết định có bao nhiêu bản sao của bean tồn tại.
+**Nó là gì?** Vòng đời bean là chuỗi bước container thực hiện từ lúc tạo bean đến lúc hủy nó. Scope quyết định có bao nhiêu instance tồn tại và chúng sống bao lâu.
 
-**Ví dụ đời thường:** một nhân viên được tuyển vào công ty. Có thủ tục nhận việc (khởi tạo), phát thẻ và máy tính (gắn phụ thuộc), chạy việc (sử dụng), rồi làm thủ tục nghỉ việc (hủy).
+**Ví dụ đời thường:** một nhân viên mới vào công ty. Có thủ tục nhận việc (tạo instance), được cấp thẻ và máy tính (tiêm dependency), có buổi giới thiệu trước khi làm việc (khởi tạo), làm việc (sử dụng), rồi làm thủ tục nghỉ việc (hủy).
+
+**Thành phần và thứ tự thực tế:**
+1. Tạo instance: gọi constructor. Lúc này dependency chưa được tiêm.
+2. Tiêm dependency qua constructor, setter hoặc field.
+3. Aware callbacks: `BeanNameAware`, `ApplicationContextAware`.
+4. BeanPostProcessor trước khởi tạo.
+5. Khởi tạo, theo thứ tự: `@PostConstruct`, rồi `InitializingBean.afterPropertiesSet()`, rồi `initMethod`.
+6. BeanPostProcessor sau khởi tạo: chỗ Spring tạo proxy cho `@Transactional`, `@Async`, AOP. Vì vậy bean bạn nhận được có thể là proxy.
+7. Sẵn sàng sử dụng.
+8. Hủy khi context đóng: `@PreDestroy`, rồi `DisposableBean.destroy()`, rồi `destroyMethod`.
 
 ```java
 @Component
@@ -1188,23 +1199,38 @@ public class Cache {
 }
 ```
 
-**Thành phần:**
-- Các bước: tạo object, tiêm phụ thuộc, gọi `@PostConstruct`, bean sẵn sàng, rồi `@PreDestroy` khi tắt.
-- Scope: `singleton` (mặc định, một bản cho cả app), `prototype` (mỗi lần lấy là một bản mới), `request` và `session` (dùng trong web).
+**Scope:**
+- `singleton` (mặc định): một instance cho mỗi container, tạo lúc khởi động (trừ khi `@Lazy`), hủy khi container đóng. An toàn nhất cho service nếu không giữ trạng thái thay đổi.
+- `prototype`: mỗi lần lấy là một instance mới. Spring không gọi hủy, bạn phải tự dọn tài nguyên.
+- `request`: một instance cho mỗi HTTP request, chỉ dùng trong web.
+- `session`: một instance cho mỗi HTTP session, chỉ dùng trong web.
+- `application`, `websocket`: gần giống singleton, dùng trong web.
 
-**Nó chạy ra sao:** singleton được tạo khi khởi động và giữ suốt đời app. Prototype do container tạo mỗi lần được yêu cầu, và container không gọi hủy cho nó, nên bạn phải tự dọn.
+**Nó chạy ra sao:** singleton được giữ trong container suốt vòng đời app. Prototype được tạo mỗi khi có yêu cầu, và container quên nó ngay sau khi đưa ra.
 
-**Ưu điểm:** kiểm soát được việc khởi tạo tài nguyên và dọn dẹp khi tắt.
+**Bẫy hay gặp:** singleton tiêm prototype qua constructor. Prototype chỉ được tạo một lần, lúc singleton được tạo, nên mất ý nghĩa. Cách sửa: tiêm `ObjectProvider<T>` và gọi `getObject()` mỗi lần cần, hoặc dùng `@Lookup`.
 
-**Nhược điểm:** singleton có trạng thái thay đổi sẽ gây lỗi khi nhiều luồng dùng chung; prototype dễ rò rỉ nếu quên dọn.
+**Ưu điểm:** kiểm soát được việc mở và đóng tài nguyên; singleton tiết kiệm bộ nhớ và dễ quản lý.
 
-**Nên dùng khi nào:** giữ singleton không trạng thái cho service. Dùng `@PostConstruct` và `@PreDestroy` để mở và đóng tài nguyên.
+**Nhược điểm:** singleton có trạng thái thay đổi sẽ lỗi khi nhiều luồng dùng chung; prototype dễ rò rỉ tài nguyên nếu quên dọn; scope web không dùng được ngoài web.
+
+**Nên dùng khi nào:** giữ service là singleton không trạng thái. Dùng `@PostConstruct` và `@PreDestroy` để mở và đóng tài nguyên. Chỉ dùng prototype khi mỗi lần dùng cần trạng thái riêng.
 
 **English**
 
-**What it is:** the bean lifecycle is the sequence of steps the container runs from creating a bean to destroying it. The scope decides how many instances exist.
+**What it is:** the bean lifecycle is the sequence of steps the container runs from creating a bean to destroying it. The scope decides how many instances exist and how long they live.
 
-**Everyday example:** a new employee joins a company. There is onboarding (creation), a badge and laptop (dependencies), the work itself (use), and the exit process (destruction).
+**Everyday example:** a new employee joins a company. There is onboarding (instantiation), a badge and laptop (dependencies), an orientation before work starts (initialisation), the work itself (use), and the exit process (destruction).
+
+**Components and actual order:**
+1. Instantiation: the constructor is called. Dependencies are not yet injected.
+2. Dependency injection through constructor, setter or field.
+3. Aware callbacks: `BeanNameAware`, `ApplicationContextAware`.
+4. BeanPostProcessor before initialisation.
+5. Initialisation, in order: `@PostConstruct`, then `InitializingBean.afterPropertiesSet()`, then `initMethod`.
+6. BeanPostProcessor after initialisation: where Spring creates proxies for `@Transactional`, `@Async` and AOP. The bean you receive may therefore be a proxy.
+7. Ready for use.
+8. Destruction when the context closes: `@PreDestroy`, then `DisposableBean.destroy()`, then `destroyMethod`.
 
 ```java
 @Component
@@ -1214,17 +1240,22 @@ public class Cache {
 }
 ```
 
-**Components:**
-- Steps: create the object, inject dependencies, call `@PostConstruct`, the bean is ready, then `@PreDestroy` on shutdown.
-- Scopes: `singleton` (the default, one instance for the whole app), `prototype` (a new instance each time it is requested), and `request` and `session` (web only).
+**Scopes:**
+- `singleton` (default): one instance per container, created at startup (unless `@Lazy`), destroyed when the container closes. The safest choice for services when they hold no mutable state.
+- `prototype`: a new instance each time it is requested. Spring does not call destroy on it, so you must release its resources yourself.
+- `request`: one instance per HTTP request, web only.
+- `session`: one instance per HTTP session, web only.
+- `application` and `websocket`: similar to singleton, used in web apps.
 
-**How it runs:** singletons are created at startup and live for the whole application. The container creates a prototype each time it is requested, and it does not call destroy on it, so you must clean up yourself.
+**How it runs:** a singleton stays in the container for the application's whole life. A prototype is created on each request, and the container forgets it once it is handed out.
 
-**Pros:** you control how resources are opened and closed.
+**Common trap:** a singleton injecting a prototype through its constructor. The prototype is created only once, when the singleton is created, so it stops being a prototype. Fix: inject `ObjectProvider<T>` and call `getObject()` each time, or use `@Lookup`.
 
-**Cons:** a singleton with mutable state breaks when several threads share it; prototypes leak resources if you forget to clean them.
+**Pros:** control over opening and closing resources; singletons save memory and are easy to manage.
 
-**When to use:** keep services as stateless singletons. Use `@PostConstruct` and `@PreDestroy` to open and close resources.
+**Cons:** singletons with mutable state break under concurrent use; prototypes leak resources if not cleaned up; web scopes do not work outside web applications.
+
+**When to use:** keep services as stateless singletons. Use `@PostConstruct` and `@PreDestroy` to open and close resources. Use prototype only when each use needs its own state.
 
 **Q3. How does @Transactional work, and when does it silently not work?**
 
