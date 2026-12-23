@@ -297,7 +297,7 @@
 @@@ day-6 | Day 6: Go | plan | lo-trinh | guide | Day 6
 **Mục tiêu:** Concurrency, context, map, slice, interface, GC, xử lý tiền (quan trọng cho Grab).
 
-### Lý thuyết (14 câu)
+### Lý thuyết (23 câu)
 
 *Bật nút luyện tập, tự nói bằng tiếng Anh 60–90 giây rồi mới xem câu trả lời mẫu.*
 
@@ -315,6 +315,15 @@
 - [ ] [Race condition vs data race: how do you detect and fix them?](#go-race)
 - [ ] [How do you handle money in code and in the database?](#go-money)
 - [ ] [How do SOLID and interfaces look in idiomatic Go?](#go-design)
+- [ ] [Scheduler của Go hoạt động thế nào? Mô hình GMP, work stealing, preemption, GOMAXPROCS.](#go-scheduler-gmp)
+- [ ] [Xử lý lỗi trong Go: wrap bằng %w, errors.Is, errors.As, errors.Join, sentinel và kiểu lỗi riêng.](#go-errors)
+- [ ] [Các mẫu concurrency trong Go: pipeline, fan-out/fan-in, giới hạn đồng thời, errgroup.](#go-concurrency-patterns)
+- [ ] [Graceful shutdown cho service Go và các timeout bắt buộc của http.Server.](#go-graceful-shutdown)
+- [ ] [Profiling và testing trong Go: pprof, benchmark, escape analysis, race detector, table test, fuzz.](#go-profiling-testing)
+- [ ] [Generics trong Go: type parameter, constraint, và khi nào nên hoặc không nên dùng.](#go-generics)
+- [ ] [Live coding Go: cache có TTL, an toàn khi nhiều goroutine, chỉ nạp một lần cho mỗi key (chống stampede).](#go-lc-ttl-cache)
+- [ ] [Live coding Go: rate limiter token bucket theo từng key, an toàn khi nhiều goroutine.](#go-lc-rate-limiter)
+- [ ] [Live coding Go: gọi nhiều URL song song có giới hạn, giữ thứ tự kết quả, hủy phần còn lại khi có lỗi.](#go-lc-fetch-all)
 
 ### Coding: Binary search
 
