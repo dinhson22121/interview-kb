@@ -108,27 +108,6 @@ Things that matter in practice:
 
 Tham khảo thêm: [DevOps - Amazon EKS](https://minhnhat97kg.github.io/docsify/content/devops-amazon-eks-elastic-kubernetes-service/vi.md)
 
-@@@ docker-go | How do you build a small, secure Docker image for a Go service? | devops | docker,go,devops | qa | Docker và Kubernetes
-Multi-stage build: compile trong image có Go toolchain, chạy trong image tối giản.
-
-```dockerfile
-FROM golang:1.23 AS build
-WORKDIR /src
-COPY go.mod go.sum ./
-RUN go mod download
-COPY . .
-RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /app ./cmd/api
-
-FROM gcr.io/distroless/static-debian12:nonroot
-COPY --from=build /app /app
-USER nonroot
-ENTRYPOINT ["/app"]
-```
-
-"Copying `go.mod` first caches the dependency layer. `CGO_ENABLED=0` produces a static binary that runs without libc. Distroless includes CA certificates and timezone data that `scratch` lacks, and runs as non-root. The result is usually 10–20 MB with almost no attack surface. `exec format error` means the binary was built for a different OS or CPU architecture; set `GOOS`/`GOARCH` or use `docker buildx` for multi-arch. Without a shell, I debug with `kubectl debug` and an ephemeral container."
-
-Tham khảo thêm: [Docker Multistage Builds (Golang)](https://minhnhat97kg.github.io/docsify/content/devops-docker-multistage-builds-golang-optimization/vi.md)
-
 @@@ k8s-debug | A pod is in CrashLoopBackOff. How do you debug it? | devops | kubernetes,troubleshooting,observability | qa | Docker và Kubernetes
 "Step by step:
 
